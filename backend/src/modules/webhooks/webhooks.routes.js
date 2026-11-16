@@ -9,5 +9,8 @@ router.post('/razorpay/:providerConfigurationId', webhooksController.handleRazor
 // Cashfree webhook endpoint
 router.post('/cashfree/:providerConfigurationId', webhooksController.handleCashfreeWebhook);
 
+// Easebuzz webhook endpoint
+router.post('/easebuzz/:providerConfigurationId', webhooksController.handleEasebuzzWebhook);
+
 module.exports = router;
 

@@ -275,9 +275,26 @@ class PaymentsService {
 
     const isValid = await adapter.verifyPaymentSignature({
       paymentData: {
-        orderId: verificationData.razorpayOrderId || payment.providerOrderId,
-        paymentId: verificationData.razorpayPaymentId,
-        signature: verificationData.razorpaySignature,
+        orderId: verificationData.razorpayOrderId || verificationData.orderId || payment.providerOrderId,
+        paymentId: verificationData.razorpayPaymentId || verificationData.paymentId || verificationData.easepayid,
+        signature: verificationData.razorpaySignature || verificationData.signature || verificationData.hash,
+        txnid: verificationData.txnid || payment._id,
+        status: verificationData.status,
+        hash: verificationData.hash,
+        amount: verificationData.amount,
+        email: verificationData.email,
+        firstname: verificationData.firstname,
+        productinfo: verificationData.productinfo,
+        udf1: verificationData.udf1,
+        udf2: verificationData.udf2,
+        udf3: verificationData.udf3,
+        udf4: verificationData.udf4,
+        udf5: verificationData.udf5,
+        udf6: verificationData.udf6,
+        udf7: verificationData.udf7,
+        udf8: verificationData.udf8,
+        udf9: verificationData.udf9,
+        udf10: verificationData.udf10,
       },
       credentials,
     });
@@ -287,8 +304,8 @@ class PaymentsService {
         paymentId: payment._id,
         attemptNumber: 2,
         provider: payment.provider,
-        providerOrderId: verificationData.razorpayOrderId,
-        providerPaymentId: verificationData.razorpayPaymentId,
+        providerOrderId: verificationData.razorpayOrderId || verificationData.orderId || payment.providerOrderId,
+        providerPaymentId: verificationData.razorpayPaymentId || verificationData.paymentId || verificationData.easepayid,
         status: 'VERIFICATION_FAILED',
       });
 
@@ -300,8 +317,15 @@ class PaymentsService {
 
     // Payment signature is valid -> mark SUCCEEDED
     payment.status = PAYMENT_STATUS.SUCCEEDED;
-    payment.providerPaymentId = verificationData.razorpayPaymentId;
-    payment.providerSignature = verificationData.razorpaySignature;
+    payment.providerPaymentId =
+      verificationData.razorpayPaymentId ||
+      verificationData.paymentId ||
+      verificationData.easepayid ||
+      payment.providerPaymentId;
+    payment.providerSignature =
+      verificationData.razorpaySignature ||
+      verificationData.signature ||
+      verificationData.hash;
     payment.paidAt = new Date();
     await payment.save();
 
@@ -335,15 +359,19 @@ class PaymentsService {
       throw AppError.notFound('Payment not found');
     }
 
-    // Auto-sync with Cashfree if order is not marked SUCCEEDED yet
-    if (payment.status !== PAYMENT_STATUS.SUCCEEDED && payment.provider === 'CASHFREE' && payment.providerOrderId) {
+    // Auto-sync with Cashfree or Easebuzz if order is not marked SUCCEEDED yet
+    if (
+      payment.status !== PAYMENT_STATUS.SUCCEEDED &&
+      (payment.provider === 'CASHFREE' || payment.provider === 'EASEBUZZ') &&
+      payment.providerOrderId
+    ) {
       try {
         const providerConfig = await ProviderConfiguration.findById(payment.providerConfigurationId);
         if (providerConfig) {
           const credentials = providerConfigurationsService.getDecryptedCredentials(providerConfig);
-          const adapter = getProviderAdapter('CASHFREE');
+          const adapter = getProviderAdapter(payment.provider);
           const isPaid = await adapter.verifyPaymentSignature({
-            paymentData: { orderId: payment.providerOrderId },
+            paymentData: { orderId: payment.providerOrderId, txnid: payment._id },
             credentials,
           });
           if (isPaid) {
@@ -351,11 +379,13 @@ class PaymentsService {
             payment.paidAt = new Date();
             try {
               const details = await adapter.getPaymentDetails({
-                providerPaymentId: payment.providerOrderId,
+                providerPaymentId: payment.provider === 'EASEBUZZ' ? payment._id : payment.providerOrderId,
                 credentials,
               });
               if (details.rawResponse?.cf_payment_id) {
                 payment.providerPaymentId = String(details.rawResponse.cf_payment_id);
+              } else if (details.providerPaymentId) {
+                payment.providerPaymentId = String(details.providerPaymentId);
               }
             } catch (_) {}
             await payment.save();

@@ -17,7 +17,7 @@ PPG_APP_KEY=app_key_xxxxxxxxxxxxxxxx
 PPG_APP_SECRET=app_sec_xxxxxxxxxxxxxxxx
 ```
 
-> [!SECURITY]
+> [!SECURITY] Security
 > `PPG_APP_SECRET` must **only** reside on your backend server. Never expose it in client-side code, browser bundles, or mobile app binaries.
 
 ---
@@ -132,13 +132,14 @@ module.exports = router;
 
 PPG evaluates incoming payments using the following hierarchy:
 
-| When You Pass | Routing Behavior |
-| :--- | :--- |
-| **`college` + `course`** | **Strict Course Route**: PPG looks specifically for that course's assigned payment account. If **no account is configured for that course, it stops immediately and returns an error**. It will **NOT** fall back to the college-wide account, guaranteeing funds are never miscredited. |
-| **`college` only (no `course`)** | **College-Wide Route**: Resolves to the college's general default payment account (e.g. for general application fees). |
-| **Neither passed** | **Application Default**: Resolves to the application's default payment account. |
+| When You Pass                              | Routing Behavior                                                                                                                                                                                                                                                                                           |
+| :----------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`college` + `course`**         | **Strict Course Route**: PPG looks specifically for that course's assigned payment account. If **no account is configured for that course, it stops immediately and returns an error**. It will **NOT** fall back to the college-wide account, guaranteeing funds are never miscredited. |
+| **`college` only (no `course`)** | **College-Wide Route**: Resolves to the college's general default payment account (e.g. for general application fees).                                                                                                                                                                               |
+| **Neither passed**                   | **Application Default**: Resolves to the application's default payment account.                                                                                                                                                                                                                      |
 
 ### Supported formats for `college` and `course`:
+
 - **Code (Recommended)**: `"college": "PYDAH_ENG"`, `"course": "BTECH_CSE"`
 - **Numeric ID**: `"college": 1`, `"course": 5`
 - **Explicit fields**: `"collegeCode": "PYDAH_ENG"`, `"courseCode": "BTECH_CSE"`
@@ -148,12 +149,15 @@ PPG evaluates incoming payments using the following hierarchy:
 ## 5. Step B: Frontend In-Page Popup via `ppg.js`
 
 ### 1. Include `ppg.js` in your HTML:
+
 ```html
 <script src="http://localhost:5000/sdk/ppg.js"></script>
 ```
+
 *(In production, replace `http://localhost:5000` with your gateway domain).*
 
 ### 2. Trigger Checkout when Student clicks Pay:
+
 ```javascript
 async function payStudentFees() {
   try {
@@ -226,6 +230,38 @@ router.post('/api/payments/webhook', (req, res) => {
 ---
 
 ## 7. Key Benefits
+
 1. **Zero Provider SDKs in Client Apps**: No need to install or update Razorpay or Cashfree SDKs in your applications.
 2. **Dynamic Account Routing**: Admins can map and remap bank/merchant accounts in the PPG dashboard at any time without changing a single line of client application code.
 3. **Strict Accounting Isolation**: Course payments are strictly isolated to dedicated course accounts.
+
+---
+
+## 8. Hosted Environments & Endpoints
+
+Use these live production endpoints when integrating your application:
+
+| Service / Resource           | Production Hosted URL                                    | Local Development URL                         | Description                                 |
+| :--------------------------- | :------------------------------------------------------- | :-------------------------------------------- | :------------------------------------------ |
+| **Admin Console**      | `https://ppg.pydah.edu.in`                             | `http://localhost:5173`                     | PPG Web Dashboard (Superadmin UI)           |
+| **API Base URL**       | `https://ppg-backend.pydah.edu.in/api/v1`              | `http://localhost:5000/api/v1`              | Server-to-Server (S2S) REST API endpoint    |
+| **Drop-in SDK Script** | `https://ppg-backend.pydah.edu.in/sdk/ppg.js`          | `http://localhost:5000/sdk/ppg.js`          | Include in your frontend `<script>` tag   |
+| **Hosted Checkout**    | `https://ppg-backend.pydah.edu.in/checkout/:paymentId` | `http://localhost:5000/checkout/:paymentId` | Hosted checkout UI rendered in modal/iframe |
+
+### Production `.env` for Your Application Backend
+
+```dotenv
+# Production PPG API Base URL
+PPG_BASE_URL=https://ppg-backend.pydah.edu.in/api/v1
+
+# S2S API Credentials (Generated from https://ppg.pydah.edu.in)
+PPG_APP_KEY=app_key_xxxxxxxxxxxxxxxx
+PPG_APP_SECRET=app_sec_xxxxxxxxxxxxxxxx
+```
+
+### Production `<script>` Tag for Your Application Frontend
+
+```html
+<!-- Include the PPG SDK in your client app -->
+<script src="https://ppg-backend.pydah.edu.in/sdk/ppg.js"></script>
+```

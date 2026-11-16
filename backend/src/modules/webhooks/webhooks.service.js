@@ -279,6 +279,80 @@ class WebhooksService {
 
     return { received: true };
   }
+
+  async handleEasebuzzWebhook({ providerConfigurationId, rawBody, signature, payload }) {
+    const config = await ProviderConfiguration.findById(providerConfigurationId);
+    if (!config) {
+      throw AppError.notFound(`Provider configuration '${providerConfigurationId}' not found`);
+    }
+
+    const credentials = providerConfigurationsService.getDecryptedCredentials(config);
+    const adapter = getProviderAdapter(config.provider);
+
+    const isSignatureValid = await adapter.verifyWebhookSignature({
+      rawBody,
+      signature,
+      credentials,
+      payload,
+    });
+
+    if (!isSignatureValid) {
+      logger.warn('Invalid Easebuzz webhook signature rejected', { providerConfigurationId });
+      throw AppError.badRequest('Invalid Easebuzz webhook signature', ERROR_CODES.INVALID_SIGNATURE);
+    }
+
+    const txnid = payload.txnid;
+    const easepayid = payload.easepayid || payload.easebuzz_id;
+    const status = (payload.status || '').toLowerCase();
+
+    if (!txnid) {
+      logger.info('Easebuzz webhook missing txnid reference, ignoring', { payload });
+      return { received: true };
+    }
+
+    let transaction = await PaymentTransaction.findOne({
+      $or: [
+        { _id: txnid },
+        { providerOrderId: txnid },
+        { businessReference: txnid },
+      ],
+    });
+
+    if (!transaction) {
+      logger.warn('No matching payment transaction found for Easebuzz webhook', { txnid });
+      return { received: true };
+    }
+
+    if (status === 'success' && isValidTransition(transaction.status, PAYMENT_STATUS.SUCCEEDED)) {
+      transaction.status = PAYMENT_STATUS.SUCCEEDED;
+      transaction.providerPaymentId = String(easepayid || transaction.providerPaymentId || '');
+      transaction.paidAt = new Date();
+      await transaction.save();
+
+      logger.info('Easebuzz payment marked SUCCEEDED via webhook', {
+        paymentId: transaction._id,
+        txnid,
+        easepayid,
+      });
+
+      notificationsService.notifyPaymentEvent(transaction, 'payment.succeeded').catch((err) => {
+        logger.error('Easebuzz notification dispatch failed', { error: err.message });
+      });
+    } else if (
+      (status === 'failure' || status === 'bounced') &&
+      isValidTransition(transaction.status, PAYMENT_STATUS.FAILED)
+    ) {
+      transaction.status = PAYMENT_STATUS.FAILED;
+      transaction.failureReason = payload.error_Message || 'Easebuzz payment failed';
+      await transaction.save();
+
+      notificationsService.notifyPaymentEvent(transaction, 'payment.failed').catch((err) => {
+        logger.error('Easebuzz failure notification dispatch failed', { error: err.message });
+      });
+    }
+
+    return { received: true };
+  }
 }
 
 module.exports = new WebhooksService();

@@ -51,7 +51,11 @@ class ReconciliationService {
 
     let providerDetails;
     try {
-      const queryId = payment.providerPaymentId || payment.providerOrderId;
+      const queryId =
+        payment.provider === 'EASEBUZZ'
+          ? payment.providerOrderId || payment._id
+          : payment.providerPaymentId || payment.providerOrderId;
+
       if (queryId) {
         providerDetails = await adapter.getPaymentDetails({
           providerPaymentId: queryId,
@@ -72,13 +76,15 @@ class ReconciliationService {
     const oldStatus = payment.status;
     let newStatus = oldStatus;
 
-    if (providerDetails.status === 'captured') {
+    if (providerDetails.status === 'captured' || providerDetails.status === 'SUCCEEDED') {
       newStatus = PAYMENT_STATUS.SUCCEEDED;
       payment.paidAt = payment.paidAt || new Date();
       if (providerDetails.rawResponse?.cf_payment_id) {
         payment.providerPaymentId = String(providerDetails.rawResponse.cf_payment_id);
+      } else if (providerDetails.providerPaymentId) {
+        payment.providerPaymentId = String(providerDetails.providerPaymentId);
       }
-    } else if (providerDetails.status === 'failed') {
+    } else if (providerDetails.status === 'failed' || providerDetails.status === 'FAILED') {
       newStatus = PAYMENT_STATUS.FAILED;
       payment.failedAt = payment.failedAt || new Date();
     }

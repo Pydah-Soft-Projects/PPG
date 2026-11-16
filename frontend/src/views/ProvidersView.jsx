@@ -212,7 +212,7 @@ export function ProvidersView() {
           <div className="text-3xl mb-2">💳</div>
           <div className="text-sm font-bold text-slate-700">No payment accounts configured</div>
           <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1 mb-4">
-            Add a Razorpay or Cashfree account to begin receiving student fee transactions.
+            Add a Razorpay, Cashfree, or Easebuzz account to begin receiving student fee transactions.
           </p>
           <button
             onClick={() => setShowAddModal(true)}
@@ -253,7 +253,11 @@ export function ProvidersView() {
                 <div className="mt-4 space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-xs">
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400">
-                      {cfg.provider === 'CASHFREE' ? 'App / Client ID:' : 'Public Key ID:'}
+                      {cfg.provider === 'CASHFREE'
+                        ? 'App / Client ID:'
+                        : cfg.provider === 'EASEBUZZ'
+                        ? 'Merchant Key:'
+                        : 'Public Key ID:'}
                     </span>
                     <span className="font-mono font-semibold text-slate-800">
                       {cfg.maskedKeyId || '****'}
@@ -393,6 +397,7 @@ export function ProvidersView() {
               >
                 <option value="RAZORPAY">Razorpay</option>
                 <option value="CASHFREE">Cashfree Payments</option>
+                <option value="EASEBUZZ">Easebuzz Gateway</option>
                 <option value="MOCK">Mock Provider (Testing)</option>
               </select>
             </div>
@@ -498,6 +503,52 @@ export function ProvidersView() {
                   value={addForm.webhookSecret}
                   onChange={(e) => setAddForm({ ...addForm, webhookSecret: e.target.value })}
                   placeholder="e.g. 2023-08-01"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white"
+                />
+              </div>
+            </div>
+          )}
+
+          {addForm.provider === 'EASEBUZZ' && (
+            <div className="p-3.5 bg-amber-50/50 rounded-xl border border-amber-100 space-y-3">
+              <div className="text-[11px] font-bold text-amber-900 uppercase">Easebuzz Credentials</div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Easebuzz Merchant Key *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={addForm.keyId}
+                  onChange={(e) => setAddForm({ ...addForm, keyId: e.target.value })}
+                  placeholder="e.g. 2P1XXXXX or TEST_KEY"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Easebuzz Merchant Salt (Secret) *
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={addForm.keySecret}
+                  onChange={(e) => setAddForm({ ...addForm, keySecret: e.target.value })}
+                  placeholder="Merchant Salt for SHA-512 signing"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Sub-merchant / Additional Secret (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={addForm.webhookSecret}
+                  onChange={(e) => setAddForm({ ...addForm, webhookSecret: e.target.value })}
+                  placeholder="Optional sub-merchant identifier"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white"
                 />
               </div>
