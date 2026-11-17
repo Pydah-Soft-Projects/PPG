@@ -8,9 +8,11 @@ const { logger } = require('../../../common/logger/logger');
 
 class EasebuzzProvider extends BaseProviderInterface {
   getBaseUrl(credentials) {
+    const env = (credentials?.environment || '').toUpperCase();
     const isSandbox =
-      credentials.environment === 'TEST' ||
-      (credentials.keyId && credentials.keyId.toUpperCase().includes('TEST'));
+      env === 'TEST' ||
+      (!env && process.env.NODE_ENV !== 'production') ||
+      (credentials?.keyId && credentials.keyId.toUpperCase().includes('TEST'));
     return isSandbox ? 'https://testpay.easebuzz.in' : 'https://pay.easebuzz.in';
   }
 
@@ -127,7 +129,10 @@ class EasebuzzProvider extends BaseProviderInterface {
         };
       }
 
-      const errorMessage = body.data || body.error_desc || body.message || 'Easebuzz payment initiation failed';
+      const errorMessage =
+        body.error_desc && body.data
+          ? `${body.data} (${body.error_desc})`
+          : body.error_desc || body.data || body.message || 'Easebuzz payment initiation failed';
       logger.error('Easebuzz payment initiation rejected', { body });
       throw new AppError(`Easebuzz error: ${errorMessage}`, 400, ERROR_CODES.PROVIDER_ERROR);
     } catch (error) {
@@ -152,6 +157,12 @@ class EasebuzzProvider extends BaseProviderInterface {
     try {
       const key = credentials.keyId.trim();
       const salt = credentials.keySecret.trim();
+
+      logger.info('Verifying Easebuzz payment signature', {
+        txnid: paymentData.txnid || paymentData.orderId,
+        status: paymentData.status,
+        hasHash: Boolean(paymentData.hash),
+      });
 
       // If full payment response with reverse hash is provided
       if (paymentData.hash && paymentData.status) {
@@ -179,7 +190,10 @@ class EasebuzzProvider extends BaseProviderInterface {
         const computed = this.generateHash(reverseSequence);
         const incoming = (paymentData.hash || '').toLowerCase();
         if (timingSafeCompare(computed, incoming)) {
-          return paymentData.status.toLowerCase() === 'success';
+          return (
+            paymentData.status.toLowerCase() === 'success' ||
+            paymentData.status.toLowerCase() === 'true'
+          );
         }
       }
 
@@ -268,11 +282,23 @@ class EasebuzzProvider extends BaseProviderInterface {
       });
 
       const body = response.data;
-      const txRecord = Array.isArray(body?.msg) ? body.msg[0] : (body?.msg || {});
+      const txRecord =
+        body?.data?.data ||
+        body?.data ||
+        (Array.isArray(body?.msg) ? body.msg[0] : body?.msg) ||
+        body ||
+        {};
 
-      const rawStatus = (txRecord?.status || body?.status || '').toString().toLowerCase();
+      const rawStatus = (
+        txRecord?.status ||
+        txRecord?.payment_status ||
+        body?.data?.status ||
+        body?.status ||
+        ''
+      ).toString().toLowerCase();
+
       let status = 'PENDING';
-      if (rawStatus === 'success' || rawStatus === 'true') {
+      if (rawStatus === 'success' || rawStatus === 'true' || rawStatus === '1') {
         status = 'SUCCEEDED';
       } else if (rawStatus === 'failure' || rawStatus === 'bounced' || rawStatus === 'failed') {
         status = 'FAILED';
@@ -287,8 +313,8 @@ class EasebuzzProvider extends BaseProviderInterface {
         amount: amountInPaise,
         currency: 'INR',
         orderId: txnid,
-        method: txRecord?.mode || 'UNKNOWN',
-        providerPaymentId: txRecord?.easepayid || '',
+        method: txRecord?.mode || txRecord?.payment_mode || 'UNKNOWN',
+        providerPaymentId: String(txRecord?.easepayid || txRecord?.easebuzz_id || ''),
         rawResponse: body,
       };
     } catch (error) {

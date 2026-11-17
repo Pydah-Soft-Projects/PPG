@@ -7,8 +7,11 @@ const { logger } = require('../../../common/logger/logger');
 
 class CashfreeProvider extends BaseProviderInterface {
   getBaseUrl(credentials) {
-    // If key starts with TEST or credentials indicate test environment
-    const isSandbox = credentials.environment === 'TEST' || (credentials.keyId && credentials.keyId.toUpperCase().includes('TEST'));
+    const env = (credentials?.environment || '').toUpperCase();
+    const isSandbox =
+      env === 'TEST' ||
+      (!env && process.env.NODE_ENV !== 'production') ||
+      (credentials?.keyId && credentials.keyId.toUpperCase().includes('TEST'));
     return isSandbox ? 'https://sandbox.cashfree.com/pg' : 'https://api.cashfree.com/pg';
   }
 

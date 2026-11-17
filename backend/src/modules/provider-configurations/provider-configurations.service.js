@@ -192,6 +192,8 @@ class ProviderConfigurationsService {
       : null;
 
     return {
+      provider: config.provider,
+      environment: config.environment,
       keyId: config.keyId,
       keySecret,
       webhookSecret,

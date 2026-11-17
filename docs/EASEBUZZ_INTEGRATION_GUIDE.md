@@ -104,9 +104,9 @@ hash = sha512(key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|u
 
 PPG supports two client invocation flows using the generated `access_key`:
 
-1. **Embedded Modal / iFrame (`easebuzz-checkout.js`):**
+1. **Embedded Modal / iFrame (`easebuzz-checkout-v2`):**
    ```html
-   <script src="https://ebz-static.s3.ap-south-1.amazonaws.com/checkout/easebuzz-checkout.js"></script>
+   <script src="https://ebz-static.s3.ap-south-1.amazonaws.com/easecheckout/v2.0.0/easebuzz-checkout-v2.min.js"></script>
    <script>
      const easebuzzCheckout = new EasebuzzCheckout("MERCHANT_KEY", "test"); // "prod" for live
      easebuzzCheckout.initiatePayment({

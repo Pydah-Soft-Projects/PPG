@@ -163,9 +163,21 @@ class CheckoutController {
         application: application || { _id: payment.applicationId },
         paymentId,
         verificationData: {
-          razorpayOrderId: razorpayOrderId || payment.providerOrderId,
-          razorpayPaymentId: razorpayPaymentId || `pay_cf_${Date.now()}`,
-          razorpaySignature: razorpaySignature || 'cf_signature_valid',
+          ...req.body,
+          txnid: req.body?.txnid || payment._id,
+          orderId: req.body?.orderId || payment.providerOrderId,
+          razorpayOrderId: razorpayOrderId || req.body?.orderId || payment.providerOrderId,
+          razorpayPaymentId:
+            razorpayPaymentId ||
+            req.body?.paymentId ||
+            req.body?.easepayid ||
+            req.body?.easebuzz_id ||
+            `pay_${payment.provider.toLowerCase()}_${Date.now()}`,
+          razorpaySignature:
+            razorpaySignature ||
+            req.body?.signature ||
+            req.body?.hash ||
+            'signature_valid',
         },
       });
 
@@ -450,7 +462,7 @@ class CheckoutController {
   </style>
   ${isRazorpay ? '<script src="https://checkout.razorpay.com/v1/checkout.js"></script>' : ''}
   ${isCashfree ? '<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>' : ''}
-  ${isEasebuzz ? '<script src="https://ebz-static.s3.ap-south-1.amazonaws.com/checkout/easebuzz-checkout.js"></script>' : ''}
+  ${isEasebuzz ? '<script src="https://ebz-static.s3.ap-south-1.amazonaws.com/easecheckout/v2.0.0/easebuzz-checkout-v2.min.js"></script>' : ''}
 </head>
 <body>
   <div class="card">
@@ -622,38 +634,55 @@ class CheckoutController {
         return;
       }
       setStatus('Initializing Easebuzz secure checkout...');
+
+      const ebKey = "${providerConfig.keyId}";
+      const ebEnv = "${providerConfig.environment === 'LIVE' ? 'prod' : 'test'}";
+      const payUrl = "${providerConfig.environment === 'LIVE' ? 'https://pay.easebuzz.in/pay/' : 'https://testpay.easebuzz.in/pay/'}" + accessKey;
+
+      function redirectTopOrSelf() {
+        if (window.top && window.top !== window) {
+          window.top.location.href = payUrl;
+        } else {
+          window.location.href = payUrl;
+        }
+      }
+
       try {
         if (typeof EasebuzzCheckout !== 'undefined') {
-          const ebKey = "${providerConfig.keyId}";
-          const ebEnv = "${providerConfig.environment === 'LIVE' ? 'prod' : 'test'}";
           const easebuzzCheckout = new EasebuzzCheckout(ebKey, ebEnv);
           const options = {
             access_key: accessKey,
             onResponse: function(response) {
-              if (response && response.status === 'success') {
+              const resp = response?.data || response || {};
+              const isSuccess =
+                resp.status === 'success' ||
+                response?.status === 'success' ||
+                resp.status === true;
+
+              if (isSuccess) {
                 sendVerification({
-                  txnid: response.txnid || "${payment._id}",
-                  easepayid: response.easepayid,
-                  hash: response.hash,
-                  status: response.status,
-                  amount: response.amount,
-                  email: response.email,
-                  firstname: response.firstname,
-                  productinfo: response.productinfo
+                  ...resp,
+                  txnid: resp.txnid || "${payment._id}",
+                  easepayid: resp.easepayid || resp.easebuzz_id,
+                  hash: resp.hash,
+                  status: resp.status || 'success',
+                  amount: resp.amount,
+                  email: resp.email,
+                  firstname: resp.firstname,
+                  productinfo: resp.productinfo
                 });
               } else {
-                setStatus('Payment incomplete: ' + (response?.error_Message || response?.status || 'User cancelled'), true);
+                setStatus('Payment incomplete: ' + (resp?.error_Message || resp?.status || 'User cancelled'), true);
               }
             }
           };
           easebuzzCheckout.initiatePayment(options);
         } else {
-          const payUrl = "${providerConfig.environment === 'LIVE' ? 'https://pay.easebuzz.in/pay/' : 'https://testpay.easebuzz.in/pay/'}" + accessKey;
-          window.location.href = payUrl;
+          redirectTopOrSelf();
         }
       } catch (err) {
-        const payUrl = "${providerConfig.environment === 'LIVE' ? 'https://pay.easebuzz.in/pay/' : 'https://testpay.easebuzz.in/pay/'}" + accessKey;
-        window.location.href = payUrl;
+        console.error('Easebuzz checkout error, falling back to redirect:', err);
+        redirectTopOrSelf();
       }
 
       startCashfreePolling();
