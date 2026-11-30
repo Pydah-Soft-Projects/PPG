@@ -31,6 +31,7 @@ export function ProvidersView() {
   const [editForm, setEditForm] = useState({
     name: '',
     accountNumber: '',
+    environment: 'TEST',
     status: 'ACTIVE',
     keyId: '',
     keySecret: '',
@@ -99,6 +100,7 @@ export function ProvidersView() {
     setEditForm({
       name: config.name || '',
       accountNumber: config.accountNumber || '',
+      environment: config.environment || 'TEST',
       status: config.status || 'ACTIVE',
       keyId: config.keyId || '',
       keySecret: '',
@@ -119,6 +121,7 @@ export function ProvidersView() {
       const payload = {
         name: editForm.name.trim(),
         accountNumber: editForm.accountNumber.trim(),
+        environment: editForm.environment,
         status: editForm.status,
         notes: editForm.notes.trim(),
       };
@@ -656,19 +659,35 @@ export function ProvidersView() {
               />
             </div>
 
-            {/* Status */}
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Account Status
-              </label>
-              <select
-                value={editForm.status}
-                onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium"
-              >
-                <option value="ACTIVE">ACTIVE (Receiving Transactions)</option>
-                <option value="INACTIVE">INACTIVE (Disabled)</option>
-              </select>
+            {/* Environment and Status */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Environment *
+                </label>
+                <select
+                  value={editForm.environment}
+                  onChange={(e) => setEditForm({ ...editForm, environment: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="TEST">TEST Mode (Sandbox)</option>
+                  <option value="LIVE">LIVE Mode (Production)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Account Status *
+                </label>
+                <select
+                  value={editForm.status}
+                  onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="ACTIVE">ACTIVE (Receiving Transactions)</option>
+                  <option value="INACTIVE">INACTIVE (Disabled)</option>
+                </select>
+              </div>
             </div>
 
             {/* Credentials Update (Optional) */}

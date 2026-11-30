@@ -16,6 +16,7 @@ const createProviderConfigSchema = z.object({
 const updateProviderConfigSchema = z.object({
   name: z.string().min(2).max(100).optional(),
   accountNumber: z.string().max(100).optional().or(z.literal('')),
+  environment: z.nativeEnum(PROVIDER_ENVIRONMENT).optional(),
   status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
   allowedApplicationIds: z.array(z.string()).optional(),
   notes: z.string().max(1000).optional().or(z.literal('')),

@@ -75,6 +75,7 @@ class ProviderConfigurationsService {
 
     if (updates.name !== undefined) config.name = updates.name;
     if (updates.accountNumber !== undefined) config.accountNumber = updates.accountNumber;
+    if (updates.environment !== undefined) config.environment = updates.environment;
     if (updates.status !== undefined) config.status = updates.status;
     if (updates.allowedApplicationIds !== undefined)
       config.allowedApplicationIds = updates.allowedApplicationIds;
