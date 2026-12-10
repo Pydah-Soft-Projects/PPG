@@ -8,6 +8,7 @@ export function Sidebar({ currentTab, setTab }) {
     { id: 'refunds', label: 'Refunds', icon: '↩️' },
     { id: 'reconciliation', label: 'Reconciliation', icon: '⚖️' },
     { id: 'audit', label: 'Audit Logs', icon: '🛡️' },
+    { id: 'simulation', label: 'Payment Simulator', icon: '🧪' },
   ];
 
   return (

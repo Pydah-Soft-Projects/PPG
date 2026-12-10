@@ -29,6 +29,11 @@ const providerConfigurationSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    subMerchantId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     provider: {
       type: String,
       enum: Object.values(PROVIDER_TYPE),
@@ -96,6 +101,7 @@ providerConfigurationSchema.methods.toSafeObject = function () {
     id: this._id,
     name: this.name,
     accountNumber: this.accountNumber || '',
+    subMerchantId: this.subMerchantId || '',
     provider: this.provider,
     environment: this.environment,
     keyId: this.keyId,

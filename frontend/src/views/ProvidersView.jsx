@@ -19,6 +19,7 @@ export function ProvidersView() {
   const [addForm, setAddForm] = useState({
     name: '',
     accountNumber: '',
+    subMerchantId: '',
     provider: 'RAZORPAY',
     environment: 'TEST',
     keyId: '',
@@ -31,6 +32,7 @@ export function ProvidersView() {
   const [editForm, setEditForm] = useState({
     name: '',
     accountNumber: '',
+    subMerchantId: '',
     environment: 'TEST',
     status: 'ACTIVE',
     keyId: '',
@@ -82,6 +84,7 @@ export function ProvidersView() {
       setAddForm({
         name: '',
         accountNumber: '',
+        subMerchantId: '',
         provider: 'RAZORPAY',
         environment: 'TEST',
         keyId: '',
@@ -100,6 +103,7 @@ export function ProvidersView() {
     setEditForm({
       name: config.name || '',
       accountNumber: config.accountNumber || '',
+      subMerchantId: config.subMerchantId || '',
       environment: config.environment || 'TEST',
       status: config.status || 'ACTIVE',
       keyId: config.keyId || '',
@@ -121,6 +125,7 @@ export function ProvidersView() {
       const payload = {
         name: editForm.name.trim(),
         accountNumber: editForm.accountNumber.trim(),
+        subMerchantId: editForm.subMerchantId.trim(),
         environment: editForm.environment,
         status: editForm.status,
         notes: editForm.notes.trim(),
@@ -278,6 +283,14 @@ export function ProvidersView() {
                       {cfg.hasWebhookSecret ? 'Configured (Encrypted)' : 'Not Set'}
                     </span>
                   </div>
+                  {cfg.subMerchantId && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400">Sub-Merchant ID:</span>
+                      <span className="font-mono font-semibold text-slate-800">
+                        {cfg.subMerchantId}
+                      </span>
+                    </div>
+                  )}
                   {cfg.notes && (
                     <div className="flex justify-between items-center">
                       <span className="text-slate-400">Notes:</span>
@@ -545,13 +558,13 @@ export function ProvidersView() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Sub-merchant / Additional Secret (Optional)
+                  Easebuzz Sub-Merchant ID (Optional)
                 </label>
                 <input
                   type="text"
-                  value={addForm.webhookSecret}
-                  onChange={(e) => setAddForm({ ...addForm, webhookSecret: e.target.value })}
-                  placeholder="Optional sub-merchant identifier"
+                  value={addForm.subMerchantId}
+                  onChange={(e) => setAddForm({ ...addForm, subMerchantId: e.target.value })}
+                  placeholder="Required only if your Easebuzz account uses sub-merchants"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white"
                 />
               </div>
@@ -733,6 +746,21 @@ export function ProvidersView() {
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white"
                 />
               </div>
+
+              {selectedConfig.provider === 'EASEBUZZ' && (
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">
+                    Easebuzz Sub-Merchant ID (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.subMerchantId}
+                    onChange={(e) => setEditForm({ ...editForm, subMerchantId: e.target.value })}
+                    placeholder="e.g. SUB_MERCHANT_ID"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Notes */}

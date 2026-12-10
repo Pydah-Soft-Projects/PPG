@@ -53,8 +53,13 @@ const verifyPaymentSchema = z.object({
   razorpaySignature: z.string().min(1),
 });
 
+const simulatePaymentSchema = createPaymentSchema.extend({
+  applicationId: z.string().optional(),
+});
+
 module.exports = {
   createPaymentSchema,
   verifyPaymentSchema,
+  simulatePaymentSchema,
 };
 

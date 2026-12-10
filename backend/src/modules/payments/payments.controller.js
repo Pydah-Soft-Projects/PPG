@@ -1,4 +1,7 @@
 const paymentsService = require('./payments.service');
+const Application = require('../../database/models/application.model');
+const AppError = require('../../common/errors/app-error');
+const ERROR_CODES = require('../../common/errors/error-codes');
 
 class PaymentsController {
   async createPayment(req, res, next) {
@@ -76,6 +79,62 @@ class PaymentsController {
       res.json({
         success: true,
         data: payment,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async simulatePayment(req, res, next) {
+    try {
+      const { applicationId, ...paymentData } = req.body;
+
+      let application;
+      if (applicationId) {
+        application = await Application.findById(applicationId);
+      } else {
+        application = await Application.findOne({ status: 'ACTIVE' }).sort({ createdAt: 1 });
+      }
+
+      if (!application) {
+        throw AppError.badRequest(
+          'No active registered application found. Please create an Application first.',
+          ERROR_CODES.NOT_FOUND
+        );
+      }
+
+      const idempotencyKeyHeader = req.headers['x-idempotency-key'];
+      const result = await paymentsService.createPayment({
+        application,
+        data: paymentData,
+        idempotencyKeyHeader,
+      });
+
+      const statusCode = result.isIdempotentReplay ? 200 : 201;
+      const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+      const host = req.get('host') || 'localhost:5005';
+      const fullCheckoutUrl = `${protocol}://${host}${result.checkoutUrl}`;
+
+      res.status(statusCode).json({
+        success: true,
+        message: result.isIdempotentReplay
+          ? 'Payment retrieved via idempotent replay'
+          : 'Simulated payment order created successfully',
+        data: {
+          paymentId: result.payment._id,
+          checkoutUrl: fullCheckoutUrl,
+          relativeCheckoutUrl: result.checkoutUrl,
+          businessReference: result.payment.businessReference,
+          status: result.payment.status,
+          amount: result.payment.amount,
+          currency: result.payment.currency,
+          provider: result.payment.provider,
+          providerConfigurationId: result.payment.providerConfigurationId,
+          providerOrderId: result.payment.providerOrderId,
+          checkout: result.checkout,
+          returnUrl: result.payment.returnUrl,
+          createdAt: result.payment.createdAt,
+        },
       });
     } catch (error) {
       next(error);

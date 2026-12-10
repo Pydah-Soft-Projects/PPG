@@ -4,6 +4,7 @@ const { PROVIDER_TYPE, PROVIDER_ENVIRONMENT } = require('../../config/constants'
 const createProviderConfigSchema = z.object({
   name: z.string().min(2).max(100),
   accountNumber: z.string().max(100).optional().or(z.literal('')),
+  subMerchantId: z.string().max(100).optional().or(z.literal('')),
   provider: z.nativeEnum(PROVIDER_TYPE).default(PROVIDER_TYPE.RAZORPAY),
   environment: z.nativeEnum(PROVIDER_ENVIRONMENT).default(PROVIDER_ENVIRONMENT.TEST),
   keyId: z.string().min(4).max(100),
@@ -16,6 +17,7 @@ const createProviderConfigSchema = z.object({
 const updateProviderConfigSchema = z.object({
   name: z.string().min(2).max(100).optional(),
   accountNumber: z.string().max(100).optional().or(z.literal('')),
+  subMerchantId: z.string().max(100).optional().or(z.literal('')),
   environment: z.nativeEnum(PROVIDER_ENVIRONMENT).optional(),
   status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
   allowedApplicationIds: z.array(z.string()).optional(),

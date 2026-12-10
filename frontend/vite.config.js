@@ -11,6 +11,14 @@ export default defineConfig({
         target: 'http://localhost:5005',
         changeOrigin: true,
       },
+      '/checkout': {
+        target: 'http://localhost:5005',
+        changeOrigin: true,
+      },
+      '/sdk': {
+        target: 'http://localhost:5005',
+        changeOrigin: true,
+      },
     },
   },
 });

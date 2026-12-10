@@ -13,6 +13,7 @@ import { ApplicationsView } from './views/ApplicationsView';
 import { RefundsView } from './views/RefundsView';
 import { ReconciliationView } from './views/ReconciliationView';
 import { AuditLogsView } from './views/AuditLogsView';
+import { SimulationView } from './views/SimulationView';
 
 function DashboardContent() {
   const { user, loading } = useAuth();
@@ -42,6 +43,7 @@ function DashboardContent() {
     refunds: 'Refunds & Returns',
     reconciliation: 'Reconciliation & Recovery',
     audit: 'Security & Audit Logs',
+    simulation: 'Payment Flow Simulator',
   };
 
   const handleSelectTransactionFromOverview = (tx) => {
@@ -67,6 +69,7 @@ function DashboardContent() {
           {currentTab === 'refunds' && <RefundsView />}
           {currentTab === 'reconciliation' && <ReconciliationView />}
           {currentTab === 'audit' && <AuditLogsView />}
+          {currentTab === 'simulation' && <SimulationView />}
         </main>
       </div>
     </div>

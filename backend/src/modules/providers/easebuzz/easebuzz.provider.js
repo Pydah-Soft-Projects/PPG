@@ -100,11 +100,23 @@ class EasebuzzProvider extends BaseProviderInterface {
       if (udf6) params.append('udf6', udf6);
       if (udf7) params.append('udf7', udf7);
 
+      const subMerchantId = (
+        orderData.notes?.sub_merchant_id ||
+        orderData.notes?.subMerchantId ||
+        credentials.subMerchantId ||
+        credentials.webhookSecret ||
+        ''
+      ).trim();
+      if (subMerchantId) {
+        params.append('sub_merchant_id', subMerchantId);
+      }
+
       logger.info('Initiating Easebuzz payment link', {
         baseUrl,
         key: key.slice(0, 4) + '***',
         txnid,
         amount,
+        hasSubMerchantId: Boolean(subMerchantId),
       });
 
       const response = await axios.post(`${baseUrl}/payment/initiateLink`, params.toString(), {

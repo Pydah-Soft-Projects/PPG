@@ -24,6 +24,7 @@ const auditRoutes = require('./modules/audit/audit.routes');
 const reconciliationRoutes = require('./modules/reconciliation/reconciliation.routes');
 const collegesRoutes = require('./modules/colleges/colleges.routes');
 const checkoutRoutes = require('./modules/checkout/checkout.routes');
+const adminPaymentsRoutes = require('./modules/payments/admin-payments.routes');
 
 const app = express();
 
@@ -102,6 +103,7 @@ apiRouter.use('/admin/reports', reportsRoutes);
 apiRouter.use('/admin/audit-logs', auditRoutes);
 apiRouter.use('/admin/reconciliation', reconciliationRoutes);
 apiRouter.use('/admin/colleges', collegesRoutes);
+apiRouter.use('/admin/payments', adminPaymentsRoutes);
 
 app.use('/api/v1', apiRouter);
 

@@ -20,6 +20,7 @@ class ProviderConfigurationsService {
     const config = await ProviderConfiguration.create({
       name: data.name,
       accountNumber: data.accountNumber || '',
+      subMerchantId: data.subMerchantId ? data.subMerchantId.trim() : '',
       provider: data.provider,
       environment: data.environment,
       keyId: data.keyId,
@@ -75,6 +76,7 @@ class ProviderConfigurationsService {
 
     if (updates.name !== undefined) config.name = updates.name;
     if (updates.accountNumber !== undefined) config.accountNumber = updates.accountNumber;
+    if (updates.subMerchantId !== undefined) config.subMerchantId = updates.subMerchantId.trim();
     if (updates.environment !== undefined) config.environment = updates.environment;
     if (updates.status !== undefined) config.status = updates.status;
     if (updates.allowedApplicationIds !== undefined)
@@ -196,6 +198,7 @@ class ProviderConfigurationsService {
       provider: config.provider,
       environment: config.environment,
       keyId: config.keyId,
+      subMerchantId: config.subMerchantId || '',
       keySecret,
       webhookSecret,
     };
