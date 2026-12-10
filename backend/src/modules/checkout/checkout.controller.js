@@ -545,7 +545,11 @@ class CheckoutController {
             }
           }, 800);
         } else {
-          setStatus('Verification failed: ' + (data.error || 'Invalid signature'), true);
+          const errMsg =
+            typeof data.error === 'string'
+              ? data.error
+              : data.error?.message || data.message || 'Invalid signature';
+          setStatus('Verification failed: ' + errMsg, true);
           payBtn.disabled = false;
         }
       } catch (err) {

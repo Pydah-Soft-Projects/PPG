@@ -39,30 +39,44 @@ app.use(
 
 // CORS setup
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
-      if (!origin) return callback(null, true);
-      if (
-        env.DASHBOARD_ORIGIN.includes('*') ||
-        env.DASHBOARD_ORIGIN.includes(origin) ||
-        env.NODE_ENV === 'development'
-      ) {
-        return callback(null, true);
-      }
-      return callback(new Error('Blocked by CORS policy'));
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-      'X-Request-ID',
-      'X-App-Key',
-      'X-App-Secret',
-      'X-Idempotency-Key',
-      'X-Razorpay-Signature',
-    ],
+  cors((req, callback) => {
+    const origin = req.headers.origin;
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const host = req.get('host');
+    const selfOrigin = host ? `${protocol}://${host}` : '';
+    const isCheckoutOrWebhook =
+      req.path.startsWith('/checkout') ||
+      req.path.startsWith('/sdk') ||
+      req.path.startsWith('/api/v1/webhooks');
+
+    let isAllowed =
+      !origin ||
+      isCheckoutOrWebhook ||
+      (selfOrigin && origin === selfOrigin) ||
+      (env.APP_BASE_URL && origin === env.APP_BASE_URL) ||
+      env.DASHBOARD_ORIGIN.includes('*') ||
+      env.DASHBOARD_ORIGIN.includes(origin) ||
+      env.NODE_ENV === 'development';
+
+    const corsOptions = {
+      origin: isAllowed ? true : false,
+      credentials: true,
+      methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-Request-ID',
+        'X-App-Key',
+        'X-App-Secret',
+        'X-Idempotency-Key',
+        'X-Razorpay-Signature',
+      ],
+    };
+
+    if (!isAllowed) {
+      return callback(new Error('Blocked by CORS policy'), corsOptions);
+    }
+    return callback(null, corsOptions);
   })
 );
 
