@@ -10,6 +10,7 @@ export function ProvidersView() {
 
   // Modals state
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showRotateModal, setShowRotateModal] = useState(false);
   const [selectedConfig, setSelectedConfig] = useState(null);
@@ -96,6 +97,11 @@ export function ProvidersView() {
     } catch (err) {
       toast.error('Account creation failed: ' + err.message);
     }
+  };
+
+  const openViewModal = (config) => {
+    setSelectedConfig(config);
+    setShowViewModal(true);
   };
 
   const openEditModal = (config) => {
@@ -210,7 +216,7 @@ export function ProvidersView() {
         </button>
       </div>
 
-      {/* Payment Accounts Grid */}
+      {/* Payment Accounts List */}
       {loading ? (
         <div className="text-center py-12 text-slate-400 text-xs font-semibold">
           Loading payment accounts...
@@ -230,128 +236,89 @@ export function ProvidersView() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {configs.map((cfg) => (
-            <div
-              key={cfg.id}
-              className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col justify-between"
-            >
-              <div>
-                {/* Title & Status */}
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-slate-900 text-base">{cfg.name}</h3>
-                      <Badge status={cfg.environment} />
-                      <Badge status={cfg.status} />
-                    </div>
-                    {cfg.accountNumber && (
-                      <div className="text-xs font-semibold text-slate-700 mt-0.5">
-                        A/C No: <span className="font-mono text-indigo-700">{cfg.accountNumber}</span>
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th className="py-3.5 px-5">Account Name &amp; ID</th>
+                  <th className="py-3.5 px-4">Provider</th>
+                  <th className="py-3.5 px-4">Environment</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-4">Key / Sub-Merchant</th>
+                  <th className="py-3.5 px-5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-xs">
+                {configs.map((cfg) => (
+                  <tr
+                    key={cfg.id}
+                    onClick={() => openViewModal(cfg)}
+                    className="hover:bg-indigo-50/40 cursor-pointer transition-colors"
+                  >
+                    <td className="py-3.5 px-5">
+                      <div className="font-bold text-slate-900 text-sm">{cfg.name}</div>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        {cfg.accountNumber && (
+                          <span className="font-mono text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
+                            {cfg.accountNumber}
+                          </span>
+                        )}
+                        <span className="font-mono text-[11px] text-slate-400">{cfg.id}</span>
                       </div>
-                    )}
-                    <div className="text-[11px] font-mono text-slate-400 mt-0.5">ID: {cfg.id}</div>
-                  </div>
-                  <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">
-                    {cfg.provider}
-                  </span>
-                </div>
-
-                {/* Key Details */}
-                <div className="mt-4 space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-xs">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-400">
-                      {cfg.provider === 'CASHFREE'
-                        ? 'App / Client ID:'
-                        : cfg.provider === 'EASEBUZZ'
-                        ? 'Merchant Key:'
-                        : 'Public Key ID:'}
-                    </span>
-                    <span className="font-mono font-semibold text-slate-800">
-                      {cfg.maskedKeyId || '****'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-400">Secret Key Status:</span>
-                    <span className="font-semibold text-emerald-600 flex items-center gap-1">
-                      🔒 AES-256-GCM Encrypted
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-400">Webhook Secret:</span>
-                    <span className="font-semibold text-slate-700">
-                      {cfg.hasWebhookSecret ? 'Configured (Encrypted)' : 'Not Set'}
-                    </span>
-                  </div>
-                  {cfg.subMerchantId && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400">Sub-Merchant ID:</span>
-                      <span className="font-mono font-semibold text-slate-800">
-                        {cfg.subMerchantId}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+                        {cfg.provider}
                       </span>
-                    </div>
-                  )}
-                  {cfg.notes && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400">Notes:</span>
-                      <span className="text-slate-600 truncate max-w-[200px]">{cfg.notes}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Webhook Endpoint Info */}
-                <div className="mt-3 bg-slate-900 text-slate-200 p-3.5 rounded-xl text-xs font-mono">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-[10px] text-slate-400 font-sans font-bold uppercase">
-                      {cfg.provider} Webhook Endpoint:
-                    </span>
-                    <button
-                      onClick={() => copyWebhookUrl(cfg.id, cfg.provider)}
-                      className="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded shrink-0 font-sans font-semibold transition-colors"
-                    >
-                      📋 Copy Full URL
-                    </button>
-                  </div>
-                  <div className="bg-slate-950 p-2 rounded-lg text-emerald-400 text-[11px] font-mono break-all select-all border border-slate-800">
-                    {getWebhookUrl(cfg.id, cfg.provider)}
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-sans mt-2">
-                    Paste into <strong>{cfg.provider} Dashboard &rarr; Settings &rarr; Webhooks</strong> (select events: <code>payment.captured</code>, <code>payment.failed</code>).
-                  </div>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
-                <button
-                  onClick={() => handleTestConnection(cfg)}
-                  disabled={testingId === cfg.id}
-                  className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
-                >
-                  {testingId === cfg.id ? 'Testing...' : '⚡ Test Connection'}
-                </button>
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => openEditModal(cfg)}
-                    className="px-3 py-1.5 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold transition-colors"
-                  >
-                    ✏️ Edit Account
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSelectedConfig(cfg);
-                      setRotateForm({ keyId: cfg.keyId, keySecret: '', webhookSecret: '' });
-                      setShowRotateModal(true);
-                    }}
-                    className="px-3 py-1.5 bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 rounded-lg text-xs font-semibold"
-                  >
-                    Rotate Keys
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Badge status={cfg.environment} />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Badge status={cfg.status} />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="font-mono font-semibold text-slate-700">
+                        {cfg.maskedKeyId || '****'}
+                      </div>
+                      {cfg.subMerchantId && (
+                        <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+                          Sub: {cfg.subMerchantId}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-5 text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openViewModal(cfg)}
+                          className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
+                        >
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(cfg)}
+                          className="px-2.5 py-1.5 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold transition-colors"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleTestConnection(cfg)}
+                          disabled={testingId === cfg.id}
+                          className="px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
+                        >
+                          {testingId === cfg.id ? '...' : '⚡ Test'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -635,6 +602,152 @@ export function ProvidersView() {
           </div>
         </form>
       </Modal>
+
+      {/* View Account Modal */}
+      {selectedConfig && (
+        <Modal
+          isOpen={showViewModal}
+          onClose={() => setShowViewModal(false)}
+          title={`Account Details: ${selectedConfig.name}`}
+          maxWidth="max-w-2xl"
+        >
+          <div className="space-y-4 text-xs">
+            {/* Top Summary */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-base font-bold text-slate-900">{selectedConfig.name}</span>
+                  <Badge status={selectedConfig.environment} />
+                  <Badge status={selectedConfig.status} />
+                </div>
+                <div className="text-[11px] font-mono text-slate-400 mt-1">
+                  ID: {selectedConfig.id}
+                </div>
+              </div>
+              <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg">
+                {selectedConfig.provider}
+              </span>
+            </div>
+
+            {/* Key Details */}
+            <div className="space-y-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+              {selectedConfig.accountNumber && (
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">Account Number / Ref:</span>
+                  <span className="font-mono font-semibold text-indigo-700">
+                    {selectedConfig.accountNumber}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500">
+                  {selectedConfig.provider === 'CASHFREE'
+                    ? 'App / Client ID:'
+                    : selectedConfig.provider === 'EASEBUZZ'
+                    ? 'Merchant Key:'
+                    : 'Public Key ID:'}
+                </span>
+                <span className="font-mono font-semibold text-slate-800">
+                  {selectedConfig.maskedKeyId || '****'}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500">Secret Key Status:</span>
+                <span className="font-semibold text-emerald-600">
+                  🔒 AES-256-GCM Encrypted
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500">Webhook Secret:</span>
+                <span className="font-semibold text-slate-700">
+                  {selectedConfig.hasWebhookSecret ? 'Configured (Encrypted)' : 'Not Set'}
+                </span>
+              </div>
+              {selectedConfig.subMerchantId && (
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">Sub-Merchant ID:</span>
+                  <span className="font-mono font-semibold text-slate-800">
+                    {selectedConfig.subMerchantId}
+                  </span>
+                </div>
+              )}
+              {selectedConfig.notes && (
+                <div className="flex justify-between items-start gap-4">
+                  <span className="text-slate-500 shrink-0">Notes:</span>
+                  <span className="text-slate-700 text-right">{selectedConfig.notes}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Webhook Endpoint Info */}
+            <div className="bg-slate-900 text-slate-200 p-4 rounded-xl font-mono">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-[10px] text-slate-400 font-sans font-bold uppercase">
+                  {selectedConfig.provider} Webhook Endpoint:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyWebhookUrl(selectedConfig.id, selectedConfig.provider)}
+                  className="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded shrink-0 font-sans font-semibold transition-colors"
+                >
+                  📋 Copy Full URL
+                </button>
+              </div>
+              <div className="bg-slate-950 p-2.5 rounded-lg text-emerald-400 text-[11px] break-all select-all border border-slate-800">
+                {getWebhookUrl(selectedConfig.id, selectedConfig.provider)}
+              </div>
+              <div className="text-[10px] text-slate-400 font-sans mt-2">
+                Paste into <strong>{selectedConfig.provider} Dashboard &rarr; Settings &rarr; Webhooks</strong> (select events: <code>payment.captured</code>, <code>payment.failed</code>).
+              </div>
+            </div>
+
+            {/* Modal Footer Actions */}
+            <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleTestConnection(selectedConfig)}
+                  disabled={testingId === selectedConfig.id}
+                  className="px-3.5 py-2 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 rounded-xl font-semibold transition-colors disabled:opacity-50"
+                >
+                  {testingId === selectedConfig.id ? 'Testing...' : '⚡ Test Connection'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowViewModal(false);
+                    setRotateForm({ keyId: selectedConfig.keyId, keySecret: '', webhookSecret: '' });
+                    setShowRotateModal(true);
+                  }}
+                  className="px-3.5 py-2 bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 rounded-xl font-semibold transition-colors"
+                >
+                  🔑 Rotate Keys
+                </button>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowViewModal(false)}
+                  className="px-4 py-2 border border-slate-200 rounded-xl font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowViewModal(false);
+                    openEditModal(selectedConfig);
+                  }}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-md shadow-indigo-600/20"
+                >
+                  ✏️ Edit Account
+                </button>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {/* Edit Account Modal */}
       {selectedConfig && (
