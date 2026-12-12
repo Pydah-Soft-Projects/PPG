@@ -15,6 +15,7 @@ const upsertRoutingRuleSchema = z.object({
 
 const batchUpsertRoutingRulesSchema = z.object({
   applicationId: z.string().nullable().optional(),
+  applicationIds: z.array(z.string().nullable()).optional(),
   colleges: z
     .array(
       z.object({

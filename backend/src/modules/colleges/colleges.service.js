@@ -149,6 +149,7 @@ class CollegesService {
    */
   async batchUpsertRoutingRules({
     applicationId = null,
+    applicationIds = null,
     colleges = [],
     courses = [],
     providerConfigurationId,
@@ -161,47 +162,53 @@ class CollegesService {
       throw AppError.notFound(`Payment Account '${cleanProviderConfigId}' not found`, ERROR_CODES.PROVIDER_NOT_FOUND);
     }
 
+    const targetAppIds =
+      Array.isArray(applicationIds) && applicationIds.length > 0
+        ? Array.from(new Set(applicationIds.map((id) => (id ? String(id).trim() : null))))
+        : [applicationId ? String(applicationId).trim() : null];
+
     const createdRules = [];
-    const cleanAppId = applicationId ? String(applicationId).trim() : null;
 
-    for (const college of colleges) {
-      // Find courses selected that belong to this college
-      const collegeCourses = courses.filter(
-        (c) => !c.collegeId || Number(c.collegeId) === Number(college.id)
-      );
+    for (const cleanAppId of targetAppIds) {
+      for (const college of colleges) {
+        // Find courses selected that belong to this college
+        const collegeCourses = courses.filter(
+          (c) => !c.collegeId || Number(c.collegeId) === Number(college.id)
+        );
 
-      if (collegeCourses.length > 0) {
-        // Create rule for each selected course
-        for (const course of collegeCourses) {
+        if (collegeCourses.length > 0) {
+          // Create rule for each selected course
+          for (const course of collegeCourses) {
+            const rule = await this.upsertRoutingRule({
+              applicationId: cleanAppId,
+              collegeId: college.id,
+              collegeCode: college.code,
+              collegeName: college.name,
+              courseId: course.id,
+              courseCode: course.code,
+              courseName: course.name,
+              providerConfigurationId,
+              status,
+              notes,
+            });
+            createdRules.push(rule);
+          }
+        } else {
+          // Create college-wide rule (all courses)
           const rule = await this.upsertRoutingRule({
             applicationId: cleanAppId,
             collegeId: college.id,
             collegeCode: college.code,
             collegeName: college.name,
-            courseId: course.id,
-            courseCode: course.code,
-            courseName: course.name,
+            courseId: null,
+            courseCode: null,
+            courseName: null,
             providerConfigurationId,
             status,
             notes,
           });
           createdRules.push(rule);
         }
-      } else {
-        // Create college-wide rule (all courses)
-        const rule = await this.upsertRoutingRule({
-          applicationId: cleanAppId,
-          collegeId: college.id,
-          collegeCode: college.code,
-          collegeName: college.name,
-          courseId: null,
-          courseCode: null,
-          courseName: null,
-          providerConfigurationId,
-          status,
-          notes,
-        });
-        createdRules.push(rule);
       }
     }
 

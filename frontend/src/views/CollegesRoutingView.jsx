@@ -23,9 +23,11 @@ export function CollegesRoutingView() {
   const [modalMode, setModalMode] = useState('create'); // 'create' or 'edit'
   const [editingRule, setEditingRule] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
 
   // Modal Step Form State
-  const [selectedApplicationId, setSelectedApplicationId] = useState('');
+  const [selectedApplicationIds, setSelectedApplicationIds] = useState([]);
+  const [isGlobalAppRule, setIsGlobalAppRule] = useState(false);
   const [selectedCollegeIds, setSelectedCollegeIds] = useState([]);
   const [collegeSearchFilter, setCollegeSearchFilter] = useState('');
   const [modalCourses, setModalCourses] = useState([]);
@@ -83,7 +85,10 @@ export function CollegesRoutingView() {
   const openRoutingModal = (preselectedCollege = null, preselectedCourse = null) => {
     setModalMode('create');
     setEditingRule(null);
-    setSelectedApplicationId(applications[0]?._id || applications[0]?.id || '');
+    setSaveError(null);
+    const defaultAppId = applications[0]?._id || applications[0]?.id || '';
+    setSelectedApplicationIds(defaultAppId ? [defaultAppId] : []);
+    setIsGlobalAppRule(!defaultAppId);
     const initialCollegeIds = preselectedCollege ? [preselectedCollege.id] : [];
     setSelectedCollegeIds(initialCollegeIds);
     setCollegeSearchFilter('');
@@ -115,8 +120,11 @@ export function CollegesRoutingView() {
   const openEditRuleModal = (rule) => {
     setModalMode('edit');
     setEditingRule(rule);
+    setSaveError(null);
     // Application is locked in edit mode
-    setSelectedApplicationId(rule.applicationId?._id || rule.applicationId?.id || '');
+    const lockedAppId = rule.applicationId?._id || rule.applicationId?.id || '';
+    setSelectedApplicationIds(lockedAppId ? [lockedAppId] : []);
+    setIsGlobalAppRule(!lockedAppId);
 
     const initialCollegeIds = rule.collegeId ? [rule.collegeId] : [];
     setSelectedCollegeIds(initialCollegeIds);
@@ -229,6 +237,7 @@ export function CollegesRoutingView() {
   // Save Routing Rules (Handles both Create and Edit)
   const handleSaveRouting = async (e) => {
     e.preventDefault();
+    setSaveError(null);
 
     if (selectedCollegeIds.length === 0) {
       toast.error('Please select at least one college checkbox.');
@@ -338,9 +347,15 @@ export function CollegesRoutingView() {
 
         toast.success('Routing rule(s) updated successfully!');
       } else {
-        // Create Mode: batch insert rules
+        // Create Mode: batch insert rules across one or more applications
+        if (!isGlobalAppRule && selectedApplicationIds.length === 0) {
+          toast.error('Please select at least one application (or All Applications Global Default).');
+          setSaving(false);
+          return;
+        }
+
         const payload = {
-          applicationId: selectedApplicationId || null,
+          applicationIds: isGlobalAppRule ? [null] : selectedApplicationIds,
           colleges: targetColleges.map((c) => ({
             id: c.id,
             code: c.code,
@@ -364,7 +379,9 @@ export function CollegesRoutingView() {
       setIsModalOpen(false);
       loadData();
     } catch (err) {
-      toast.error('Failed to save routing: ' + err.message);
+      const errMsg = err?.data?.error?.message || err.message || 'Failed to save routing';
+      setSaveError(errMsg);
+      toast.error('Failed to save routing: ' + errMsg);
     } finally {
       setSaving(false);
     }
@@ -412,6 +429,61 @@ export function CollegesRoutingView() {
 
   // Only display ACTIVE payment accounts in the routing dropdown
   const activeProviders = providers.filter((p) => p.status === 'ACTIVE');
+
+  // Detect existing routing rules that overlap with current modal selection
+  const conflictingRules = (() => {
+    if (!isModalOpen || selectedCollegeIds.length === 0) return [];
+
+    const targetAppIds =
+      modalMode === 'edit'
+        ? [editingRule?.applicationId?._id || editingRule?.applicationId?.id || editingRule?.applicationId || null]
+        : isGlobalAppRule
+        ? [null]
+        : selectedApplicationIds;
+
+    const targetColleges = colleges.filter((c) => selectedCollegeIds.includes(c.id));
+    const targetCourses =
+      courseScope === 'SPECIFIC'
+        ? modalCourses.filter((c) => selectedCourseIds.includes(c.id))
+        : [];
+
+    const conflicts = [];
+    for (const appId of targetAppIds) {
+      for (const col of targetColleges) {
+        const colCourses =
+          courseScope === 'SPECIFIC'
+            ? targetCourses.filter((crs) => !crs.college_id || Number(crs.college_id) === Number(col.id))
+            : [];
+
+        if (colCourses.length > 0) {
+          for (const crs of colCourses) {
+            const existing = routingRules.find((r) => {
+              if (modalMode === 'edit' && r._id === editingRule?._id) return false;
+              const rAppId = r.applicationId?._id || r.applicationId?.id || r.applicationId || null;
+              return (
+                String(rAppId || '') === String(appId || '') &&
+                r.collegeCode === col.code &&
+                r.courseCode === crs.code
+              );
+            });
+            if (existing) conflicts.push(existing);
+          }
+        } else {
+          const existing = routingRules.find((r) => {
+            if (modalMode === 'edit' && r._id === editingRule?._id) return false;
+            const rAppId = r.applicationId?._id || r.applicationId?.id || r.applicationId || null;
+            return (
+              String(rAppId || '') === String(appId || '') &&
+              r.collegeCode === col.code &&
+              !r.courseCode
+            );
+          });
+          if (existing) conflicts.push(existing);
+        }
+      }
+    }
+    return conflicts;
+  })();
 
   return (
     <div className="space-y-6">
@@ -808,28 +880,110 @@ export function CollegesRoutingView() {
                   </div>
                 </div>
               ) : (
-                <div>
-                  <label className="block font-bold text-slate-800 uppercase tracking-wider mb-1">
-                    1. Select Application *
-                  </label>
-                  <select
-                    value={selectedApplicationId}
-                    onChange={(e) => setSelectedApplicationId(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-800"
+                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="block font-bold text-slate-800 uppercase tracking-wider">
+                        1. Select Applications (with Checkboxes) *
+                      </label>
+                      <span className="text-[11px] text-indigo-600 font-semibold">
+                        {isGlobalAppRule
+                          ? 'All Applications (Global Default)'
+                          : `${selectedApplicationIds.length} application(s) selected`}
+                      </span>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsGlobalAppRule(false);
+                          setSelectedApplicationIds(
+                            applications.map((a) => a.id || a._id)
+                          );
+                        }}
+                        className="text-[11px] font-semibold text-indigo-600 hover:underline"
+                      >
+                        Select All
+                      </button>
+                      <span className="text-slate-300">|</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsGlobalAppRule(false);
+                          setSelectedApplicationIds([]);
+                        }}
+                        className="text-[11px] font-semibold text-slate-500 hover:underline"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Global Default Option */}
+                  <label
+                    className={`flex items-center gap-2.5 p-2 rounded-lg border cursor-pointer transition-colors ${
+                      isGlobalAppRule
+                        ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
+                        : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                    }`}
                   >
-                    <option value="">All Applications (Global Default)</option>
-                    {applications.map((app) => {
-                      const appId = app.id || app._id;
-                      return (
-                        <option key={appId} value={appId}>
-                          {app.name} ({app.code})
-                        </option>
-                      );
-                    })}
-                  </select>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    Target application originating the payment order.
-                  </p>
+                    <input
+                      type="checkbox"
+                      checked={isGlobalAppRule}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setIsGlobalAppRule(checked);
+                        if (checked) setSelectedApplicationIds([]);
+                      }}
+                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span className="font-semibold text-xs">
+                      All Applications (Global Default)
+                    </span>
+                    <span className="text-[10px] text-slate-400 ml-auto">
+                      Applies when no app-specific rule exists
+                    </span>
+                  </label>
+
+                  {/* Specific Applications Checkboxes */}
+                  {applications.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto pt-1">
+                      {applications.map((app) => {
+                        const appId = app.id || app._id;
+                        const isChecked = !isGlobalAppRule && selectedApplicationIds.includes(appId);
+                        return (
+                          <label
+                            key={appId}
+                            className={`flex items-center gap-2.5 p-2 rounded-lg border cursor-pointer transition-colors ${
+                              isChecked
+                                ? 'bg-indigo-50/70 border-indigo-300 text-indigo-950'
+                                : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => {
+                                setIsGlobalAppRule(false);
+                                setSelectedApplicationIds((prev) =>
+                                  prev.includes(appId)
+                                    ? prev.filter((id) => id !== appId)
+                                    : [...prev, appId]
+                                );
+                              }}
+                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-semibold text-xs truncate">{app.name}</div>
+                              <div className="font-mono text-[10px] text-slate-400 truncate">
+                                {app.code}
+                              </div>
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1098,6 +1252,42 @@ export function CollegesRoutingView() {
                 />
               </div>
             </div>
+
+            {/* Conflict / Overwrite Warning Banner */}
+            {conflictingRules.length > 0 && (
+              <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl space-y-1.5">
+                <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                  <span>⚠️</span>
+                  <span>
+                    {conflictingRules.length} Existing Routing Conflict(s) Detected
+                  </span>
+                </div>
+                <p className="text-[11px] text-amber-800">
+                  Saving will overwrite the following existing rule(s):
+                </p>
+                <ul className="space-y-1 max-h-28 overflow-y-auto text-[11px] text-amber-950 font-mono bg-white/70 p-2 rounded-lg border border-amber-200">
+                  {conflictingRules.map((rule) => (
+                    <li key={rule._id} className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        <strong>{rule.applicationId?.code || 'GLOBAL'}</strong> &bull; {rule.collegeCode}
+                        {rule.courseCode ? ` / ${rule.courseCode}` : ' (All Courses)'}
+                      </span>
+                      <span className="text-amber-700">
+                        Currently &rarr; {rule.providerConfigurationId?.name || 'Unknown'} ({rule.providerConfigurationId?.provider || '—'})
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Save Error Banner */}
+            {saveError && (
+              <div className="p-3.5 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-800">
+                <div className="font-bold text-rose-900 mb-0.5">❌ Failed to Save Routing</div>
+                <div>{saveError}</div>
+              </div>
+            )}
 
             {/* Modal Actions */}
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
