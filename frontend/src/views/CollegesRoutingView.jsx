@@ -600,30 +600,8 @@ export function CollegesRoutingView() {
           </div>
         </div>
 
-        {/* Cascading Filters: Application -> College -> College-Specific Course -> Payment Account */}
+        {/* Cascading Filters: College -> College-Specific Course -> Application -> Payment Account */}
         <div className="px-6 py-3.5 bg-slate-50/70 border-b border-slate-100 grid grid-cols-1 md:grid-cols-5 gap-3 items-end text-xs">
-          <div>
-            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-              Filter by Application
-            </label>
-            <select
-              value={filterAppId}
-              onChange={(e) => setFilterAppId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium text-slate-800"
-            >
-              <option value="">All Applications</option>
-              <option value="GLOBAL">Global Default Rules</option>
-              {applications.map((app) => {
-                const appId = app.id || app._id;
-                return (
-                  <option key={appId} value={appId}>
-                    {app.name} ({app.code})
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-
           <div>
             <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
               Filter by College
@@ -658,6 +636,28 @@ export function CollegesRoutingView() {
                   {crs.name} ({crs.code})
                 </option>
               ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+              Filter by Application
+            </label>
+            <select
+              value={filterAppId}
+              onChange={(e) => setFilterAppId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium text-slate-800"
+            >
+              <option value="">All Applications</option>
+              <option value="GLOBAL">Global Default Rules</option>
+              {applications.map((app) => {
+                const appId = app.id || app._id;
+                return (
+                  <option key={appId} value={appId}>
+                    {app.name} ({app.code})
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -706,9 +706,9 @@ export function CollegesRoutingView() {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-400 font-bold uppercase tracking-wider border-b border-slate-100">
               <tr>
-                <th className="px-6 py-3.5">Application</th>
                 <th className="px-6 py-3.5">College</th>
                 <th className="px-6 py-3.5">Course / Scope</th>
+                <th className="px-6 py-3.5">Application</th>
                 <th className="px-6 py-3.5">Payment Account</th>
                 <th className="px-6 py-3.5">Status</th>
                 <th className="px-6 py-3.5">Notes</th>
@@ -736,20 +736,6 @@ export function CollegesRoutingView() {
                   return (
                     <tr key={rule._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-6 py-3.5">
-                        {rule.applicationId ? (
-                          <div className="font-semibold text-slate-900">
-                            {rule.applicationId.name}
-                            <span className="font-mono text-[10px] text-slate-400 ml-1">
-                              ({rule.applicationId.code})
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
-                            All Applications (Global)
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-6 py-3.5">
                         <div className="font-semibold text-slate-900">{rule.collegeName}</div>
                         <div className="font-mono text-[11px] text-slate-500">{rule.collegeCode}</div>
                       </td>
@@ -766,6 +752,20 @@ export function CollegesRoutingView() {
                             </span>
                             <div className="font-mono text-[11px] text-slate-500">{rule.courseCode}</div>
                           </div>
+                        )}
+                      </td>
+                      <td className="px-6 py-3.5">
+                        {rule.applicationId ? (
+                          <div className="font-semibold text-slate-900">
+                            {rule.applicationId.name}
+                            <span className="font-mono text-[10px] text-slate-400 ml-1">
+                              ({rule.applicationId.code})
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
+                            All Applications (Global)
+                          </span>
                         )}
                       </td>
                       <td className="px-6 py-3.5">
