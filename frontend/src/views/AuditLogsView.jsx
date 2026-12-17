@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { auditApi } from '../api/audit.api';
 import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
@@ -37,9 +38,10 @@ export function AuditLogsView() {
         </div>
         <button
           onClick={fetchLogs}
-          className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition-colors"
         >
-          🔄 Refresh Log
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Refresh Log</span>
         </button>
       </div>
 

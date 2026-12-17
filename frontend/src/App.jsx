@@ -56,7 +56,7 @@ function DashboardContent() {
       <Sidebar currentTab={currentTab} setTab={setTab} />
       <div className="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         <Navbar title={titles[currentTab] || 'Payment Gateway'} />
-        <main className="flex-1 p-8 overflow-y-auto">
+        <main className="flex-1 p-6 overflow-y-auto">
           {currentTab === 'overview' && (
             <OverviewView onSelectTransaction={handleSelectTransactionFromOverview} />
           )}

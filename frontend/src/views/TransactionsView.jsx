@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { RefreshCw, GraduationCap } from 'lucide-react';
 import { transactionsApi } from '../api/transactions.api';
 import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
@@ -250,9 +251,10 @@ export function TransactionsView({ selectedTx, setSelectedTx }) {
               <button
                 onClick={() => handleSyncWithProvider(activeModalTx._id)}
                 disabled={syncing}
-                className="px-3.5 py-1.5 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg shadow-2xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg shadow-2xs transition-colors"
               >
-                {syncing ? 'Syncing...' : '🔄 Sync with Provider'}
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                <span>{syncing ? 'Syncing...' : 'Sync with Provider'}</span>
               </button>
             </div>
 
@@ -301,7 +303,10 @@ export function TransactionsView({ selectedTx, setSelectedTx }) {
             {/* College & Course Affiliation */}
             {(activeModalTx.college || activeModalTx.course) && (
               <div className="p-3.5 bg-indigo-50/50 rounded-xl border border-indigo-100">
-                <div className="text-indigo-600 font-bold uppercase text-[10px] mb-2">🎓 Student Affiliation (Routed)</div>
+                <div className="text-indigo-600 font-bold uppercase text-[10px] mb-2 flex items-center gap-1.5">
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  <span>Student Affiliation (Routed)</span>
+                </div>
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <span className="text-slate-400 block text-[10px] uppercase font-bold">College</span>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { reportsApi } from '../api/reports.api';
 import { Badge } from '../components/Badge';
 import { useToast } from '../context/ToastContext';
@@ -54,9 +55,10 @@ export function OverviewView({ onSelectTransaction }) {
         </div>
         <button
           onClick={fetchStats}
-          className="text-xs font-semibold px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-xs transition-colors"
         >
-          🔄 Refresh
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Refresh</span>
         </button>
       </div>
 

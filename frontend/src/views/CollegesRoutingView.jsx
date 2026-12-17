@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { RefreshCw, X, Building2, CreditCard, Lock, AlertTriangle, XCircle } from 'lucide-react';
 import { collegesApi } from '../api/colleges.api';
 import { providersApi } from '../api/providers.api';
 import { applicationsApi } from '../api/applications.api';
@@ -7,7 +8,6 @@ import { Modal } from '../components/Modal';
 import { useToast } from '../context/ToastContext';
 
 export function CollegesRoutingView() {
-  const [dbStatus, setDbStatus] = useState(null);
   const [colleges, setColleges] = useState([]);
   const [courses, setCourses] = useState([]);
   const [selectedCollege, setSelectedCollege] = useState(null);
@@ -17,6 +17,13 @@ export function CollegesRoutingView() {
   const [loading, setLoading] = useState(true);
   const [coursesLoading, setCoursesLoading] = useState(false);
   const [search, setSearch] = useState('');
+
+  // Routing Table Filters
+  const [filterAppId, setFilterAppId] = useState('');
+  const [filterCollegeCode, setFilterCollegeCode] = useState('');
+  const [filterCourseCode, setFilterCourseCode] = useState('');
+  const [filterProviderId, setFilterProviderId] = useState('');
+  const [filterCourses, setFilterCourses] = useState([]);
 
   // Routing Modal State (Unified for Create and Edit modes)
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -43,16 +50,14 @@ export function CollegesRoutingView() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [statusRes, collegesRes, rulesRes, providersRes, appsRes] =
+      const [collegesRes, rulesRes, providersRes, appsRes] =
         await Promise.allSettled([
-          collegesApi.getDbStatus(),
           collegesApi.getColleges(),
           collegesApi.getRoutingRules(),
           providersApi.list(),
           applicationsApi.list(),
         ]);
 
-      if (statusRes.status === 'fulfilled') setDbStatus(statusRes.value.data);
       if (collegesRes.status === 'fulfilled') setColleges(collegesRes.value.data || []);
       if (rulesRes.status === 'fulfilled') setRoutingRules(rulesRes.value.data || []);
       if (providersRes.status === 'fulfilled') setProviders(providersRes.value.data || []);
@@ -430,6 +435,85 @@ export function CollegesRoutingView() {
   // Only display ACTIVE payment accounts in the routing dropdown
   const activeProviders = providers.filter((p) => p.status === 'ACTIVE');
 
+  // Filter College Handler (cascades to College-Specific Courses)
+  const handleFilterCollegeChange = async (collegeCode) => {
+    setFilterCollegeCode(collegeCode);
+    setFilterCourseCode('');
+    setFilterCourses([]);
+
+    if (!collegeCode) return;
+    const matchedCollege = colleges.find((c) => c.code === collegeCode);
+    if (matchedCollege?.id) {
+      try {
+        const res = await collegesApi.getCourses(matchedCollege.id);
+        setFilterCourses(res.data || []);
+      } catch {
+        setFilterCourses([]);
+      }
+    }
+  };
+
+  // Merge catalog colleges + any college codes present in existing rules
+  const filterCollegeOptions = (() => {
+    const map = new Map();
+    colleges.forEach((c) => {
+      if (c.code) map.set(c.code, { code: c.code, name: c.name });
+    });
+    routingRules.forEach((r) => {
+      if (r.collegeCode && !map.has(r.collegeCode)) {
+        map.set(r.collegeCode, { code: r.collegeCode, name: r.collegeName || r.collegeCode });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  })();
+
+  // College-specific courses for the selected college filter
+  const filterCourseOptions = (() => {
+    const map = new Map();
+    filterCourses.forEach((crs) => {
+      if (crs.code) map.set(crs.code, { code: crs.code, name: crs.name });
+    });
+    routingRules
+      .filter((r) => (!filterCollegeCode || r.collegeCode === filterCollegeCode) && r.courseCode)
+      .forEach((r) => {
+        if (!map.has(r.courseCode)) {
+          map.set(r.courseCode, { code: r.courseCode, name: r.courseName || r.courseCode });
+        }
+      });
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  })();
+
+  // Filtered Routing Rules
+  const filteredRoutingRules = routingRules.filter((rule) => {
+    if (filterAppId === 'GLOBAL') {
+      if (rule.applicationId) return false;
+    } else if (filterAppId) {
+      const ruleAppId = rule.applicationId?._id || rule.applicationId?.id || rule.applicationId || '';
+      if (String(ruleAppId) !== String(filterAppId)) return false;
+    }
+
+    if (filterCollegeCode && rule.collegeCode !== filterCollegeCode) {
+      return false;
+    }
+
+    if (filterCourseCode === 'ALL_COURSES') {
+      if (rule.courseCode) return false;
+    } else if (filterCourseCode) {
+      if (rule.courseCode !== filterCourseCode) return false;
+    }
+
+    if (filterProviderId) {
+      const ruleProvId =
+        rule.providerConfigurationId?._id ||
+        rule.providerConfigurationId?.id ||
+        rule.providerConfigurationId ||
+        '';
+      if (String(ruleProvId) !== String(filterProviderId)) return false;
+    }
+
+    return true;
+  });
+
   // Detect existing routing rules that overlap with current modal selection
   const conflictingRules = (() => {
     if (!isModalOpen || selectedCollegeIds.length === 0) return [];
@@ -487,77 +571,135 @@ export function CollegesRoutingView() {
 
   return (
     <div className="space-y-6">
-      {/* RDS Connection Card */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${
-              dbStatus?.connected
-                ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
-                : 'bg-amber-50 text-amber-600 border border-amber-200'
-            }`}
-          >
-            {dbStatus?.connected ? '🗄️' : '⚠️'}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900 text-sm">AWS RDS Student Database</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                  dbStatus?.connected
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-800'
-                }`}
-              >
-                {dbStatus?.connected ? 'Connected' : 'Credentials Needed'}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5 font-mono">
-              {dbStatus?.host || 'student-database.cfu0qmo26gh3.ap-south-1.rds.amazonaws.com'} &bull; DB:{' '}
-              {dbStatus?.database || 'student_database'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={loadData}
-            className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition-colors"
-          >
-            🔄 Refresh Status
-          </button>
-          <button
-            onClick={() => openRoutingModal()}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/20 transition-all"
-          >
-            + Add Routing
-          </button>
-        </div>
-      </div>
-
-      {!dbStatus?.connected && (
-        <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex items-start gap-3">
-          <span className="text-base">💡</span>
-          <div>
-            <span className="font-semibold">MySQL Student Database Notice: </span>
-            {dbStatus?.message || 'Set DB_PASSWORD in backend/.env to query live RDS tables.'}{' '}
-            Routing rules can still be configured and resolved dynamically by College Code and Course Code!
-          </div>
-        </div>
-      )}
-
       {/* Active Routing Rules Section */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-bold text-slate-900 text-sm">Configured Payment Routing Hierarchy</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Automatically routes incoming student fee payments to the designated payment account.
             </p>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg">
-            {routingRules.length} Active Rules
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-semibold px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg">
+              Showing {filteredRoutingRules.length} of {routingRules.length} Rules
+            </span>
+            <button
+              onClick={loadData}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh</span>
+            </button>
+            <button
+              onClick={() => openRoutingModal()}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/20 transition-all"
+            >
+              + Add Routing
+            </button>
+          </div>
+        </div>
+
+        {/* Cascading Filters: Application -> College -> College-Specific Course -> Payment Account */}
+        <div className="px-6 py-3.5 bg-slate-50/70 border-b border-slate-100 grid grid-cols-1 md:grid-cols-5 gap-3 items-end text-xs">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+              Filter by Application
+            </label>
+            <select
+              value={filterAppId}
+              onChange={(e) => setFilterAppId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium text-slate-800"
+            >
+              <option value="">All Applications</option>
+              <option value="GLOBAL">Global Default Rules</option>
+              {applications.map((app) => {
+                const appId = app.id || app._id;
+                return (
+                  <option key={appId} value={appId}>
+                    {app.name} ({app.code})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+              Filter by College
+            </label>
+            <select
+              value={filterCollegeCode}
+              onChange={(e) => handleFilterCollegeChange(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium text-slate-800"
+            >
+              <option value="">All Colleges</option>
+              {filterCollegeOptions.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name} ({c.code})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+              Filter by Course {filterCollegeCode ? `(${filterCollegeCode})` : ''}
+            </label>
+            <select
+              value={filterCourseCode}
+              onChange={(e) => setFilterCourseCode(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium text-slate-800"
+            >
+              <option value="">All Courses &amp; Scopes</option>
+              <option value="ALL_COURSES">College-Wide Rules Only (All Courses)</option>
+              {filterCourseOptions.map((crs) => (
+                <option key={crs.code} value={crs.code}>
+                  {crs.name} ({crs.code})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+              Filter by Payment Account
+            </label>
+            <select
+              value={filterProviderId}
+              onChange={(e) => setFilterProviderId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium text-slate-800"
+            >
+              <option value="">All Payment Accounts</option>
+              {providers.map((p) => {
+                const provId = p.id || p._id;
+                return (
+                  <option key={provId} value={provId}>
+                    {p.name} ({p.provider} • {p.environment})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          <div className="flex items-center justify-end">
+            {(filterAppId || filterCollegeCode || filterCourseCode || filterProviderId) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterAppId('');
+                  setFilterCollegeCode('');
+                  setFilterCourseCode('');
+                  setFilterProviderId('');
+                  setFilterCourses([]);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl font-semibold transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Clear Filters</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -574,14 +716,20 @@ export function CollegesRoutingView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {routingRules.length === 0 ? (
+              {filteredRoutingRules.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-8 text-center text-slate-400">
-                    No routing rules configured yet. Click <strong>&quot;+ Add Routing&quot;</strong> to link an application, colleges, and courses to a payment account.
+                    {routingRules.length === 0 ? (
+                      <>
+                        No routing rules configured yet. Click <strong>&quot;+ Add Routing&quot;</strong> to link an application, colleges, and courses to a payment account.
+                      </>
+                    ) : (
+                      <>No routing rules match the selected filters.</>
+                    )}
                   </td>
                 </tr>
               ) : (
-                routingRules.map((rule) => {
+                filteredRoutingRules.map((rule) => {
                   const prov = rule.providerConfigurationId;
                   const isCollegeWide = !rule.courseCode;
 
@@ -607,8 +755,9 @@ export function CollegesRoutingView() {
                       </td>
                       <td className="px-6 py-3.5">
                         {isCollegeWide ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                            🏫 All Courses (College-Wide)
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                            <Building2 className="w-3 h-3" />
+                            <span>All Courses (College-Wide)</span>
                           </span>
                         ) : (
                           <div>
@@ -623,7 +772,7 @@ export function CollegesRoutingView() {
                         {prov ? (
                           <div>
                             <div className="font-semibold text-indigo-600 flex items-center gap-1.5">
-                              <span>{prov.provider === 'RAZORPAY' ? '⚡' : '💳'}</span>
+                              <CreditCard className="w-3.5 h-3.5" />
                               <span>{prov.name}</span>
                             </div>
                             <div className="text-[11px] text-slate-500">
@@ -792,7 +941,7 @@ export function CollegesRoutingView() {
 
             {!selectedCollege ? (
               <div className="text-xs text-slate-400 p-8 text-center border-2 border-dashed border-slate-100 rounded-xl">
-                👈 Select a college from the left list to view its courses and map dedicated payment accounts.
+                Select a college from the left list to view its courses and map dedicated payment accounts.
               </div>
             ) : coursesLoading ? (
               <div className="text-xs text-slate-400 p-8 text-center">Loading courses from MySQL...</div>
@@ -826,8 +975,9 @@ export function CollegesRoutingView() {
 
                       <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between">
                         {rule ? (
-                          <div className="text-[11px] text-emerald-700 font-medium truncate max-w-[130px]">
-                            ⚡ {rule.providerConfigurationId?.name || 'Mapped'}
+                          <div className="text-[11px] text-emerald-700 font-medium truncate max-w-[130px] flex items-center gap-1">
+                            <CreditCard className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{rule.providerConfigurationId?.name || 'Mapped'}</span>
                           </div>
                         ) : (
                           <div className="text-[11px] text-slate-400">Inherits College default</div>
@@ -866,8 +1016,9 @@ export function CollegesRoutingView() {
                     <span className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
                       1. Application (Locked)
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-200 text-slate-600 flex items-center gap-1">
-                      🔒 Cannot be changed
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-200 text-slate-600 inline-flex items-center gap-1">
+                      <Lock className="w-3 h-3" />
+                      Cannot be changed
                     </span>
                   </div>
                   <div className="font-semibold text-slate-900 text-sm">
@@ -1213,8 +1364,9 @@ export function CollegesRoutingView() {
                 })}
               </select>
               {activeProviders.length === 0 ? (
-                <p className="text-xs text-rose-500 mt-1 font-semibold">
-                  ⚠️ No active payment accounts found. Please activate an account in Payment Accounts first.
+                <p className="text-xs text-rose-500 mt-1 font-semibold flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>No active payment accounts found. Please activate an account in Payment Accounts first.</span>
                 </p>
               ) : (
                 <p className="text-[11px] text-slate-400 mt-0.5">
@@ -1257,7 +1409,7 @@ export function CollegesRoutingView() {
             {conflictingRules.length > 0 && (
               <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl space-y-1.5">
                 <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                  <span>⚠️</span>
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>
                     {conflictingRules.length} Existing Routing Conflict(s) Detected
                   </span>
@@ -1284,7 +1436,10 @@ export function CollegesRoutingView() {
             {/* Save Error Banner */}
             {saveError && (
               <div className="p-3.5 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-800">
-                <div className="font-bold text-rose-900 mb-0.5">❌ Failed to Save Routing</div>
+                <div className="font-bold text-rose-900 mb-0.5 flex items-center gap-1.5">
+                  <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>Failed to Save Routing</span>
+                </div>
                 <div>{saveError}</div>
               </div>
             )}

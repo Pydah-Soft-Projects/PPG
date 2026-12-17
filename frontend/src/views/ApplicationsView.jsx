@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Lock } from 'lucide-react';
 import { applicationsApi } from '../api/applications.api';
 import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
@@ -374,8 +375,9 @@ export function ApplicationsView() {
                   {editingApp.code}
                 </span>
               </div>
-              <span className="px-2.5 py-1 bg-slate-200/80 text-slate-600 rounded-lg text-[11px] font-semibold flex items-center gap-1">
-                🔒 Immutable
+              <span className="px-2.5 py-1 bg-slate-200/80 text-slate-600 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                Immutable
               </span>
             </div>
 
@@ -480,7 +482,7 @@ export function ApplicationsView() {
         <Modal
           isOpen={Boolean(revealedCreds)}
           onClose={() => setRevealedCreds(null)}
-          title="⚠️ New Application Credentials"
+          title="New Application Credentials"
         >
           <div className="space-y-4 text-xs">
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 font-medium">

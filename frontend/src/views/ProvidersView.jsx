@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { CreditCard, Lock, Copy, Zap, KeyRound, Pencil } from 'lucide-react';
 import { providersApi } from '../api/providers.api';
 import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
@@ -223,7 +224,7 @@ export function ProvidersView() {
         </div>
       ) : configs.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-          <div className="text-3xl mb-2">💳</div>
+          <CreditCard className="w-8 h-8 text-slate-400 mx-auto mb-2" strokeWidth={1.75} />
           <div className="text-sm font-bold text-slate-700">No payment accounts configured</div>
           <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1 mb-4">
             Add a Razorpay, Cashfree, or Easebuzz account to begin receiving student fee transactions.
@@ -308,9 +309,10 @@ export function ProvidersView() {
                           type="button"
                           onClick={() => handleTestConnection(cfg)}
                           disabled={testingId === cfg.id}
-                          className="px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
                         >
-                          {testingId === cfg.id ? '...' : '⚡ Test'}
+                          <Zap className="w-3 h-3" />
+                          <span>{testingId === cfg.id ? '...' : 'Test'}</span>
                         </button>
                       </div>
                     </td>
@@ -653,8 +655,9 @@ export function ProvidersView() {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-slate-500">Secret Key Status:</span>
-                <span className="font-semibold text-emerald-600">
-                  🔒 AES-256-GCM Encrypted
+                <span className="font-semibold text-emerald-600 inline-flex items-center gap-1">
+                  <Lock className="w-3 h-3" />
+                  AES-256-GCM Encrypted
                 </span>
               </div>
               <div className="flex justify-between items-center">
@@ -688,9 +691,10 @@ export function ProvidersView() {
                 <button
                   type="button"
                   onClick={() => copyWebhookUrl(selectedConfig.id, selectedConfig.provider)}
-                  className="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded shrink-0 font-sans font-semibold transition-colors"
+                  className="inline-flex items-center gap-1 text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded shrink-0 font-sans font-semibold transition-colors"
                 >
-                  📋 Copy Full URL
+                  <Copy className="w-3 h-3" />
+                  <span>Copy Full URL</span>
                 </button>
               </div>
               <div className="bg-slate-950 p-2.5 rounded-lg text-emerald-400 text-[11px] break-all select-all border border-slate-800">
@@ -708,9 +712,10 @@ export function ProvidersView() {
                   type="button"
                   onClick={() => handleTestConnection(selectedConfig)}
                   disabled={testingId === selectedConfig.id}
-                  className="px-3.5 py-2 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 rounded-xl font-semibold transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 rounded-xl font-semibold transition-colors disabled:opacity-50"
                 >
-                  {testingId === selectedConfig.id ? 'Testing...' : '⚡ Test Connection'}
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>{testingId === selectedConfig.id ? 'Testing...' : 'Test Connection'}</span>
                 </button>
                 <button
                   type="button"
@@ -719,9 +724,10 @@ export function ProvidersView() {
                     setRotateForm({ keyId: selectedConfig.keyId, keySecret: '', webhookSecret: '' });
                     setShowRotateModal(true);
                   }}
-                  className="px-3.5 py-2 bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 rounded-xl font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 rounded-xl font-semibold transition-colors"
                 >
-                  🔑 Rotate Keys
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Rotate Keys</span>
                 </button>
               </div>
 
@@ -739,9 +745,10 @@ export function ProvidersView() {
                     setShowViewModal(false);
                     openEditModal(selectedConfig);
                   }}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-md shadow-indigo-600/20"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-md shadow-indigo-600/20"
                 >
-                  ✏️ Edit Account
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit Account</span>
                 </button>
               </div>
             </div>
