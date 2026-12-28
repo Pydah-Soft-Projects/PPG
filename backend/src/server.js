@@ -2,6 +2,10 @@ const app = require('./app');
 const env = require('./config/env');
 const { connectDatabase, disconnectDatabase } = require('./database/connection');
 const { logger } = require('./common/logger/logger');
+const {
+  startTransactionCleanupJob,
+  stopTransactionCleanupJob,
+} = require('./jobs/transaction-cleanup.job');
 
 let server;
 
@@ -9,6 +13,9 @@ async function bootstrap() {
   try {
     // 1. Establish Database Connection
     await connectDatabase();
+
+    // 1b. Start Scheduled Background Jobs
+    startTransactionCleanupJob();
 
     // 2. Start HTTP Server
     server = app.listen(env.PORT, () => {
@@ -21,6 +28,7 @@ async function bootstrap() {
     // 3. Graceful Shutdown Handlers
     const handleShutdown = async (signal) => {
       logger.info(`Received ${signal}. Initiating graceful shutdown...`);
+      stopTransactionCleanupJob();
 
       if (server) {
         server.close(async () => {

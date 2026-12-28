@@ -28,6 +28,9 @@ const env = {
   },
   RATE_LIMIT_WINDOW_MS: parseInt(process.env.RATE_LIMIT_WINDOW_MS, 10) || 60000,
   RATE_LIMIT_MAX: parseInt(process.env.RATE_LIMIT_MAX, 10) || 120,
+  TX_CLEANUP_ENABLED: process.env.TX_CLEANUP_ENABLED !== 'false',
+  TX_CLEANUP_RETENTION_DAYS: parseInt(process.env.TX_CLEANUP_RETENTION_DAYS, 10) || 3,
+  TX_CLEANUP_INTERVAL_HOURS: parseFloat(process.env.TX_CLEANUP_INTERVAL_HOURS) || 24,
 };
 
 module.exports = env;
