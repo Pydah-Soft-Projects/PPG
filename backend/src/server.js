@@ -6,6 +6,10 @@ const {
   startTransactionCleanupJob,
   stopTransactionCleanupJob,
 } = require('./jobs/transaction-cleanup.job');
+const {
+  startReconciliationJob,
+  stopReconciliationJob,
+} = require('./jobs/reconciliation.job');
 
 let server;
 
@@ -16,6 +20,7 @@ async function bootstrap() {
 
     // 1b. Start Scheduled Background Jobs
     startTransactionCleanupJob();
+    startReconciliationJob();
 
     // 2. Start HTTP Server
     server = app.listen(env.PORT, () => {
@@ -29,6 +34,7 @@ async function bootstrap() {
     const handleShutdown = async (signal) => {
       logger.info(`Received ${signal}. Initiating graceful shutdown...`);
       stopTransactionCleanupJob();
+      stopReconciliationJob();
 
       if (server) {
         server.close(async () => {

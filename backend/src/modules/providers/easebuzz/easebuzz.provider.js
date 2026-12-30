@@ -16,6 +16,15 @@ class EasebuzzProvider extends BaseProviderInterface {
     return isSandbox ? 'https://testpay.easebuzz.in' : 'https://pay.easebuzz.in';
   }
 
+  getDashboardBaseUrl(credentials) {
+    const env = (credentials?.environment || '').toUpperCase();
+    const isSandbox =
+      env === 'TEST' ||
+      (!env && process.env.NODE_ENV !== 'production') ||
+      (credentials?.keyId && credentials.keyId.toUpperCase().includes('TEST'));
+    return isSandbox ? 'https://testdashboard.easebuzz.in' : 'https://dashboard.easebuzz.in';
+  }
+
   generateHash(rawString) {
     return crypto.createHash('sha512').update(rawString, 'utf8').digest('hex').toLowerCase();
   }
@@ -272,7 +281,7 @@ class EasebuzzProvider extends BaseProviderInterface {
    */
   async getPaymentDetails({ providerPaymentId, credentials }) {
     try {
-      const baseUrl = this.getBaseUrl(credentials);
+      const baseUrl = this.getDashboardBaseUrl(credentials);
       const key = credentials.keyId.trim();
       const salt = credentials.keySecret.trim();
       const txnid = providerPaymentId;
@@ -405,7 +414,7 @@ class EasebuzzProvider extends BaseProviderInterface {
         return { success: false, message: 'Merchant Key and Salt are required.' };
       }
 
-      const baseUrl = this.getBaseUrl(credentials);
+      const baseUrl = this.getDashboardBaseUrl(credentials);
       const key = credentials.keyId.trim();
       const salt = credentials.keySecret.trim();
       const probeTxnId = `probe_${Date.now()}`;
