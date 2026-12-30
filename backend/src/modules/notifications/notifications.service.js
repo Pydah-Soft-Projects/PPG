@@ -36,6 +36,8 @@ class NotificationsService {
           provider: payment.provider,
           providerPaymentId: payment.providerPaymentId || null,
           paidAt: payment.paidAt || null,
+          description: payment.description || '',
+          notes: payment.notes || {},
         },
       };
 
