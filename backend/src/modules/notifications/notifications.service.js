@@ -89,7 +89,7 @@ class NotificationsService {
             'X-PPG-Signature': notification.signature,
             'User-Agent': 'Pydah-Payment-Gateway-Notifier/1.0',
           },
-          timeout: 5000,
+          timeout: 15000,
         }
       );
 
