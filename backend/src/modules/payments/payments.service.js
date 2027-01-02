@@ -376,7 +376,7 @@ class PaymentsService {
           });
           if (isPaid) {
             payment.status = PAYMENT_STATUS.SUCCEEDED;
-            payment.paidAt = new Date();
+            payment.paidAt = payment.paidAt || payment.createdAt || new Date();
             try {
               const details = await adapter.getPaymentDetails({
                 providerPaymentId: payment.provider === 'EASEBUZZ' ? payment._id : payment.providerOrderId,

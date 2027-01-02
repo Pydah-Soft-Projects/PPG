@@ -175,15 +175,13 @@ class ReportsService {
       const range = {};
       if (startBound) range.$gte = startBound;
       if (endBound) range.$lte = endBound;
-      txFilter.$or = [
-        { paidAt: range },
-        { paidAt: { $exists: false }, createdAt: range },
-        { paidAt: null, createdAt: range },
-      ];
+      // Filter by createdAt (actual checkout/payment date used by gateways for settlement cutoffs,
+      // rather than paidAt which may reflect delayed reconciliation timestamps).
+      txFilter.createdAt = range;
     }
 
     const [transactions, allConfigs] = await Promise.all([
-      PaymentTransaction.find(txFilter).sort({ paidAt: -1, createdAt: -1 }).lean(),
+      PaymentTransaction.find(txFilter).sort({ createdAt: -1 }).lean(),
       ProviderConfiguration.find(
         providerConfigurationId ? { _id: providerConfigurationId } : {}
       ).lean(),

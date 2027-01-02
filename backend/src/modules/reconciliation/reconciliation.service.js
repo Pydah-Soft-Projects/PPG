@@ -78,7 +78,14 @@ class ReconciliationService {
 
     if (providerDetails.status === 'captured' || providerDetails.status === 'SUCCEEDED') {
       newStatus = PAYMENT_STATUS.SUCCEEDED;
-      payment.paidAt = payment.paidAt || new Date();
+      const providerPaidAt = providerDetails.rawResponse?.addedon
+        ? new Date(providerDetails.rawResponse.addedon)
+        : providerDetails.rawResponse?.payment_completion_time
+          ? new Date(providerDetails.rawResponse.payment_completion_time)
+          : null;
+      const validProviderDate =
+        providerPaidAt && !Number.isNaN(providerPaidAt.getTime()) ? providerPaidAt : null;
+      payment.paidAt = payment.paidAt || validProviderDate || payment.createdAt || new Date();
       if (providerDetails.rawResponse?.cf_payment_id) {
         payment.providerPaymentId = String(providerDetails.rawResponse.cf_payment_id);
       } else if (providerDetails.providerPaymentId) {
