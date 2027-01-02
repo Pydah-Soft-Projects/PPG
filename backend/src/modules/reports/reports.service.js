@@ -1,5 +1,6 @@
 const PaymentTransaction = require('../../database/models/payment-transaction.model');
 const ProviderConfiguration = require('../../database/models/provider-configuration.model');
+const Application = require('../../database/models/application.model');
 const Refund = require('../../database/models/refund.model');
 const { PAYMENT_STATUS } = require('../../config/constants');
 
@@ -127,6 +128,7 @@ class ReportsService {
    */
   async getSettlementReport({
     applicationId,
+    applicationCode,
     startDate,
     endDate,
     providerConfigurationId,
@@ -147,10 +149,24 @@ class ReportsService {
     const startBound = parseDateBound(startDate, false);
     const endBound = parseDateBound(endDate, true);
 
+    const allApps = await Application.find({}).select('_id name code').lean();
+    const appMap = new Map(allApps.map((a) => [String(a._id), a]));
+
     const txFilter = {
       status: PAYMENT_STATUS.SUCCEEDED,
     };
-    if (applicationId) txFilter.applicationId = applicationId;
+    if (applicationCode && String(applicationCode).toUpperCase() !== 'ALL') {
+      const codes = String(applicationCode)
+        .split(',')
+        .map((c) => c.trim().toLowerCase())
+        .filter(Boolean);
+      const matchingAppIds = allApps
+        .filter((a) => codes.includes(String(a.code || '').toLowerCase()))
+        .map((a) => String(a._id));
+      txFilter.applicationId = { $in: matchingAppIds };
+    } else if (applicationId && String(applicationId).toUpperCase() !== 'ALL') {
+      txFilter.applicationId = applicationId;
+    }
     if (providerConfigurationId) txFilter.providerConfigurationId = providerConfigurationId;
     if (provider) txFilter.provider = provider;
     if (collegeCode) txFilter['college.code'] = new RegExp(`^${String(collegeCode).trim()}$`, 'i');
@@ -235,8 +251,12 @@ class ReportsService {
       group.netSettlementAmountPaise += netPaise;
 
       const notesObj = tx.notes instanceof Map ? Object.fromEntries(tx.notes) : tx.notes || {};
+      const sourceApp = appMap.get(String(tx.applicationId));
       group.transactions.push({
         paymentId: tx._id,
+        applicationId: tx.applicationId,
+        applicationCode: sourceApp?.code || '',
+        applicationName: sourceApp?.name || '',
         businessReference: tx.businessReference,
         providerOrderId: tx.providerOrderId || '',
         providerPaymentId: tx.providerPaymentId || '',

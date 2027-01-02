@@ -95,10 +95,19 @@ class PaymentsController {
         subMerchantId,
         collegeCode,
         provider,
+        applicationCode,
+        scope,
       } = req.query;
 
+      const resolvedAppId =
+        String(scope || '').toLowerCase() === 'all' ||
+        String(applicationCode || '').toUpperCase() === 'ALL'
+          ? 'ALL'
+          : req.application._id;
+
       const report = await reportsService.getSettlementReport({
-        applicationId: req.application._id,
+        applicationId: resolvedAppId,
+        applicationCode,
         startDate,
         endDate,
         providerConfigurationId,
