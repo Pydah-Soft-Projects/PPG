@@ -1,4 +1,5 @@
 const paymentsService = require('./payments.service');
+const reportsService = require('../reports/reports.service');
 const Application = require('../../database/models/application.model');
 const AppError = require('../../common/errors/app-error');
 const ERROR_CODES = require('../../common/errors/error-codes');
@@ -79,6 +80,36 @@ class PaymentsController {
       res.json({
         success: true,
         data: payment,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getSettlementReport(req, res, next) {
+    try {
+      const {
+        startDate,
+        endDate,
+        providerConfigurationId,
+        subMerchantId,
+        collegeCode,
+        provider,
+      } = req.query;
+
+      const report = await reportsService.getSettlementReport({
+        applicationId: req.application._id,
+        startDate,
+        endDate,
+        providerConfigurationId,
+        subMerchantId,
+        collegeCode,
+        provider,
+      });
+
+      res.json({
+        success: true,
+        data: report,
       });
     } catch (error) {
       next(error);

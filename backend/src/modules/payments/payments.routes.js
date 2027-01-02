@@ -12,6 +12,7 @@ const router = express.Router();
 router.use(appAuthMiddleware);
 
 router.post('/', validate({ body: createPaymentSchema }), paymentsController.createPayment);
+router.get('/settlement-report', paymentsController.getSettlementReport);
 router.get('/:paymentId', paymentsController.getPayment);
 router.post(
   '/:paymentId/verify',
